@@ -5,7 +5,7 @@ import sys
 
 import typer
 
-from ragsentry.findings import Severity
+from ragsentry.findings import Finding, Severity
 from ragsentry.report import max_severity, render_text, to_json
 from ragsentry.scanner import scan_path
 
@@ -16,7 +16,7 @@ _FAIL_ORDER = {Severity.LOW: 0, Severity.MEDIUM: 1, Severity.HIGH: 2, Severity.C
 
 @app.command()
 def scan(
-    path: str = typer.Argument(..., help="A document file, or a directory to scan recursively."),
+    paths: list[str] = typer.Argument(..., help="Document files, or directories to scan recursively."),
     json_out: str | None = typer.Option(None, "--json", help="Write JSON results to this path."),
     fail_on: str | None = typer.Option(None, "--fail-on", help="Exit non-zero if any finding is at or above this severity."),
 ) -> None:
@@ -27,11 +27,15 @@ def scan(
         except ValueError:
             print(f"Unknown --fail-on severity: {fail_on!r} (use low, medium, high or critical)", file=sys.stderr)
             raise typer.Exit(code=2)
-    if not os.path.exists(path):
-        print(f"No such file or directory: {path}", file=sys.stderr)
+    missing = [p for p in paths if not os.path.exists(p)]
+    if missing:
+        for p in missing:
+            print(f"No such file or directory: {p}", file=sys.stderr)
         raise typer.Exit(code=2)
 
-    results = scan_path(path)
+    results: dict[str, list[Finding]] = {}
+    for p in paths:
+        results.update(scan_path(p))
     print(render_text(results))
 
     if json_out:
