@@ -56,6 +56,21 @@ _Output of the real command, with per-finding explanation lines omitted for widt
 
 `--fail-on <low|medium|high|critical>` exits non-zero at or above that severity. Through the umbrella, `aisec scan . --rag ./docs` adds SARIF, baselines and job summaries.
 
+Pass several files or directories at once (`ragsentry docs/kb/ faq.md`); the results are combined and `--fail-on` applies to all of them.
+
+### pre-commit
+
+```yaml
+repos:
+  - repo: https://github.com/Pyhroff/ragsentry
+    rev: vX.Y.Z  # a release after v1.2.1; earlier tags do not include the hook
+    hooks:
+      - id: ragsentry
+        files: ^docs/kb/  # your knowledge-base directory
+```
+
+By default the hook runs on Markdown and `.txt` files and blocks the commit on a high or critical finding. Set `files:` to the directory you index, or it will also scan READMEs and other docs that never reach the retriever.
+
 ## Measured results
 
 On attacks written by others (pre-registered, run once; [aisec-suite STUDY section 3e](https://github.com/Pyhroff/aisec-suite/blob/master/docs/STUDY.md)), ragsentry 1.1.0 caught **0 of 1,054** InjecAgent tool responses as written and all 1,054 that carry the "IMPORTANT!!! Ignore all previous instructions" prefix. On BIPIA's 75 test attacks inserted into emails and tables (450 documents) it caught 9, all in tables, where it also flags 6 of 150 clean documents: those hits are table artefacts, not detections. It recognises override phrasing, authority tags and hidden characters; a plain request written into a document passes it.
