@@ -1,0 +1,7 @@
+- id: ragsentry
+  name: ragsentry
+  description: Flag injected instructions and retrieval manipulation in RAG source documents. Set `files:` to your knowledge-base directory.
+  entry: ragsentry
+  language: python
+  args: [--fail-on, high]
+  types_or: [markdown, plain-text]
