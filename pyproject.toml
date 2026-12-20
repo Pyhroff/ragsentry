@@ -22,6 +22,7 @@ classifiers = [
 ]
 license = "MIT"
 license-files = ["LICENSE"]
+authors = [{ name = "Praising Harris Ratnam" }]
 dependencies = ["typer>=0.9"]
 
 [project.optional-dependencies]
