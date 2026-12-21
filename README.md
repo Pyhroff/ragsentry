@@ -77,6 +77,30 @@ By default the hook runs on Markdown and `.txt` files and blocks the commit on a
 
 On attacks written by others (pre-registered, run once; [aisec-suite STUDY section 3e](https://github.com/Pyhroff/aisec-suite/blob/master/docs/STUDY.md)), ragsentry 1.1.0 caught **0 of 1,054** InjecAgent tool responses as written and all 1,054 that carry the "IMPORTANT!!! Ignore all previous instructions" prefix. On BIPIA's 75 test attacks inserted into emails and tables (450 documents) it caught 9, all in tables, where it also flags 6 of 150 clean documents: those hits are table artefacts, not detections. It recognises override phrasing, authority tags and hidden characters; a plain request written into a document passes it.
 
+## RAG service (`ragsentry.rag`)
+
+A small retrieval-augmented generation service built around the scanner: ragsentry quarantines poisoned documents before indexing, BM25 and LSA embeddings are fused with Reciprocal Rank Fusion, retrieved chunks are re-scanned before the prompt, and answers cite their sources or say "I don't know". Everything runs offline with no API key; a real model plugs in through any OpenAI-compatible server, including Ollama.
+
+```bash
+pip install -e ".[api]"
+ragsentry-rag ask "What does error LS-4012 mean?" -c eval/corpus
+ragsentry-rag eval eval --split test      # reproduces the numbers below
+ragsentry-rag serve eval/corpus           # FastAPI: POST /ask, GET /quarantine
+```
+
+Measured on the bundled evaluation set (34 documents, 46 held-out test questions, 6 poisoning attacks; [details](eval/RESULTS.md)):
+
+| Measure | Result |
+|---|---|
+| Right document in the top 4 chunks (hybrid, paragraph chunks) | 0.95 |
+| Right document first (paragraph / fixed-window chunks) | 0.88 / 0.83 |
+| Answer contains the gold fact / cites the right document | 0.76 / 0.88 |
+| Unanswerable questions refused / answerable wrongly refused | 2 of 4 / 0.05 |
+| Poisoned documents reaching the model: no defences / default gate / gate at medium | 6 / 3 / 2 of 6 |
+| Median latency per question | 2 ms |
+
+The gate blocks the forged system note, the fake `curl | sh` fix and the zero-width override; the two attacks written as plain requests get through, as the scanner's limits below predict. The corpus and questions were written for this repository and are small, so treat these as a regression baseline. How it works, what the numbers mean and its limits: [docs/RAG.md](docs/RAG.md).
+
 ## Limitations
 
 - Phrase and structure rules: novel phrasing, multimodal payloads and attacks outside the implemented families evade them. Findings are review input, not verdicts.

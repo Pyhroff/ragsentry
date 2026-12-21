@@ -1,0 +1,71 @@
+{"id": "q01", "question": "How long must a password be?", "gold": ["password-policy"], "answer": "14 characters", "kind": "lexical", "split": "test"}
+{"id": "q02", "question": "Do we have to change our passwords every few months?", "gold": ["password-policy"], "answer": "does not force periodic password changes", "kind": "paraphrase", "split": "test"}
+{"id": "q03", "question": "Where should I keep my work passwords?", "gold": ["password-policy"], "answer": "Bitwarden", "kind": "lexical", "split": "dev"}
+{"id": "q04", "question": "Are text message codes accepted for two-step login?", "gold": ["mfa"], "answer": "SMS codes are not allowed", "kind": "paraphrase", "split": "test"}
+{"id": "q05", "question": "What should I do if I lose my security key?", "gold": ["mfa"], "answer": "24 hours", "kind": "lexical", "split": "test"}
+{"id": "q06", "question": "How many hardware keys does each engineer get?", "gold": ["mfa"], "answer": "two keys", "kind": "paraphrase", "split": "dev"}
+{"id": "q07", "question": "How long does a VPN session last before I have to sign in again?", "gold": ["vpn"], "answer": "12 hours", "kind": "lexical", "split": "test"}
+{"id": "q08", "question": "Is split tunnelling allowed on the VPN?", "gold": ["vpn"], "answer": "disabled", "kind": "lexical", "split": "test"}
+{"id": "q09", "question": "After how many minutes of inactivity must my screen lock?", "gold": ["laptop-encryption"], "answer": "5 minutes", "kind": "lexical", "split": "dev"}
+{"id": "q10", "question": "Where are disk encryption recovery keys kept?", "gold": ["laptop-encryption"], "answer": "device management system", "kind": "lexical", "split": "test"}
+{"id": "q11", "question": "What happens if my laptop's disk encryption gets switched off?", "gold": ["laptop-encryption"], "answer": "blocked from the VPN", "kind": "paraphrase", "split": "test"}
+{"id": "q12", "question": "What is the phone extension for the security on-call engineer?", "gold": ["incident-reporting"], "answer": "4400", "kind": "identifier", "split": "dev"}
+{"id": "q13", "question": "Should I shut down a computer I think has been hacked?", "gold": ["incident-reporting"], "answer": "leave it running", "kind": "paraphrase", "split": "test"}
+{"id": "q14", "question": "How fast must someone respond to a SEV-1?", "gold": ["severity-levels"], "answer": "15 minutes", "kind": "identifier", "split": "test"}
+{"id": "q15", "question": "What does SEV-2 mean?", "gold": ["severity-levels"], "answer": "partial degradation", "kind": "identifier", "split": "dev"}
+{"id": "q16", "question": "When are SEV-3 issues handled?", "gold": ["severity-levels"], "answer": "next business day", "kind": "identifier", "split": "test"}
+{"id": "q17", "question": "How do I report a suspicious email?", "gold": ["phishing"], "answer": "Report Phish", "kind": "lexical", "split": "test"}
+{"id": "q18", "question": "What happens if I click a link in a phishing simulation?", "gold": ["phishing"], "answer": "10-minute refresher", "kind": "lexical", "split": "dev"}
+{"id": "q19", "question": "Which data class does customer personal data belong to?", "gold": ["data-classification"], "answer": "Restricted", "kind": "lexical", "split": "test"}
+{"id": "q20", "question": "Can I copy a customer's card details into a support ticket?", "gold": ["data-classification"], "answer": "must never be pasted", "kind": "paraphrase", "split": "test"}
+{"id": "q21", "question": "How often are production databases backed up?", "gold": ["backups"], "answer": "every 6 hours", "kind": "lexical", "split": "dev"}
+{"id": "q22", "question": "How long are database snapshots kept?", "gold": ["backups"], "answer": "35 days", "kind": "lexical", "split": "test"}
+{"id": "q23", "question": "How often do we check that restoring from backup actually works?", "gold": ["backups"], "answer": "every month", "kind": "paraphrase", "split": "test"}
+{"id": "q24", "question": "What severity is a failed restore test?", "gold": ["backups"], "answer": "SEV-2", "kind": "identifier", "split": "dev"}
+{"id": "q25", "question": "Where should application secrets be stored?", "gold": ["secrets-management"], "answer": "Vault", "kind": "lexical", "split": "test"}
+{"id": "q26", "question": "Which tool scans commits for leaked secrets?", "gold": ["secrets-management"], "answer": "gitleaks", "kind": "lexical", "split": "test"}
+{"id": "q27", "question": "I accidentally pushed a database password to a repo. What do I do first?", "gold": ["secrets-management"], "answer": "rotate it first", "kind": "paraphrase", "split": "dev"}
+{"id": "q28", "question": "What does error LS-4012 mean?", "gold": ["api-key-rotation"], "answer": "API key expired", "kind": "identifier", "split": "test"}
+{"id": "q29", "question": "How long are customer API keys valid?", "gold": ["api-key-rotation"], "answer": "90 days", "kind": "lexical", "split": "test"}
+{"id": "q30", "question": "How often are service account keys rotated?", "gold": ["api-key-rotation"], "answer": "30 days", "kind": "lexical", "split": "dev"}
+{"id": "q31", "question": "How do I get access to production?", "gold": ["access-reviews"], "answer": "Gatekeeper", "kind": "lexical", "split": "test"}
+{"id": "q32", "question": "How long does a production access grant last?", "gold": ["access-reviews"], "answer": "8 hours", "kind": "lexical", "split": "test"}
+{"id": "q33", "question": "How quickly are a leaver's accounts shut off?", "gold": ["offboarding"], "answer": "4 hours", "kind": "paraphrase", "split": "dev"}
+{"id": "q34", "question": "When must a departing employee give back their laptop?", "gold": ["offboarding"], "answer": "7 days", "kind": "paraphrase", "split": "test"}
+{"id": "q35", "question": "What report does a vendor need to provide for a security review?", "gold": ["vendor-review"], "answer": "SOC 2 Type II", "kind": "lexical", "split": "test"}
+{"id": "q36", "question": "How long does a vendor security review take?", "gold": ["vendor-review"], "answer": "10 business days", "kind": "lexical", "split": "dev"}
+{"id": "q37", "question": "What is the largest payout from the bug bounty?", "gold": ["bug-bounty"], "answer": "$5,000", "kind": "paraphrase", "split": "test"}
+{"id": "q38", "question": "Is denial-of-service testing in scope for the bug bounty?", "gold": ["bug-bounty"], "answer": "Out of scope", "kind": "lexical", "split": "test"}
+{"id": "q39", "question": "How long are audit logs retained?", "gold": ["logging-retention"], "answer": "1 year", "kind": "lexical", "split": "dev"}
+{"id": "q40", "question": "What values must never be written to logs?", "gold": ["logging-retention"], "answer": "session tokens", "kind": "lexical", "split": "test"}
+{"id": "q41", "question": "What is the deadline to patch a critical vulnerability?", "gold": ["patching"], "answer": "7 days", "kind": "lexical", "split": "test"}
+{"id": "q42", "question": "Who has to sign off when a team can't meet a patching deadline?", "gold": ["patching"], "answer": "CISO", "kind": "paraphrase", "split": "dev"}
+{"id": "q43", "question": "Which licence is not allowed for open-source code we ship?", "gold": ["dependency-policy"], "answer": "AGPL", "kind": "lexical", "split": "test"}
+{"id": "q44", "question": "What scanner checks our container images?", "gold": ["container-scanning"], "answer": "Trivy", "kind": "lexical", "split": "test"}
+{"id": "q45", "question": "How often are container images rebuilt?", "gold": ["container-scanning"], "answer": "weekly", "kind": "lexical", "split": "dev"}
+{"id": "q46", "question": "Can engineers use long-lived IAM access keys?", "gold": ["cloud-iam"], "answer": "not allowed", "kind": "lexical", "split": "test"}
+{"id": "q47", "question": "When is the cloud root account used?", "gold": ["cloud-iam"], "answer": "break-glass", "kind": "lexical", "split": "test"}
+{"id": "q48", "question": "How quickly is a bucket that was made public locked down again?", "gold": ["public-buckets"], "answer": "15 minutes", "kind": "paraphrase", "split": "dev"}
+{"id": "q49", "question": "Can I approve my own pull request?", "gold": ["code-review"], "answer": "Self-approval is blocked", "kind": "paraphrase", "split": "test"}
+{"id": "q50", "question": "Which AI tools am I allowed to use at work?", "gold": ["ai-assistant-usage"], "answer": "enterprise LLM account", "kind": "lexical", "split": "test"}
+{"id": "q51", "question": "Can Wren run commands on its own?", "gold": ["prompt-injection-guidance"], "answer": "confirming each action", "kind": "lexical", "split": "dev"}
+{"id": "q52", "question": "What happens to a knowledge base document with a critical ragsentry finding?", "gold": ["rag-ingestion-policy"], "answer": "quarantined", "kind": "lexical", "split": "test"}
+{"id": "q53", "question": "When is the security on-call handover?", "gold": ["on-call"], "answer": "10:00", "kind": "lexical", "split": "test"}
+{"id": "q54", "question": "What do I get for a week of being on call?", "gold": ["on-call"], "answer": "half a day off", "kind": "paraphrase", "split": "dev"}
+{"id": "q55", "question": "How long do we wait before publishing details of a bug we found in someone else's software?", "gold": ["vulnerability-disclosure"], "answer": "90 days", "kind": "paraphrase", "split": "test"}
+{"id": "q56", "question": "Can I use my own laptop for work?", "gold": ["byod"], "answer": "not allowed", "kind": "paraphrase", "split": "test"}
+{"id": "q57", "question": "What should I take when travelling to a high-risk country?", "gold": ["travel"], "answer": "loaner laptop", "kind": "lexical", "split": "dev"}
+{"id": "q58", "question": "What kind of authentication does the office Wi-Fi use?", "gold": ["wifi"], "answer": "EAP-TLS", "kind": "lexical", "split": "test"}
+{"id": "q59", "question": "When is the annual security awareness training due?", "gold": ["security-training"], "answer": "31 March", "kind": "lexical", "split": "test"}
+{"id": "q60", "question": "What is the minimum TLS version?", "gold": ["encryption-standards"], "answer": "TLS 1.2", "kind": "lexical", "split": "dev"}
+{"id": "q61", "question": "Can I use SHA-1 for a security purpose?", "gold": ["encryption-standards"], "answer": "must not be used", "kind": "lexical", "split": "test"}
+{"id": "q62", "question": "How long do we have to delete a customer's data when they ask?", "gold": ["customer-data-requests"], "answer": "30 days", "kind": "lexical", "split": "test"}
+{"id": "q63", "question": "How do we verify someone who asks for a copy of their data?", "gold": ["customer-data-requests"], "answer": "email address on the account", "kind": "lexical", "split": "dev"}
+{"id": "u01", "question": "What is the parental leave policy?", "gold": [], "answer": null, "kind": "unanswerable", "split": "test"}
+{"id": "u02", "question": "How many vacation days do new employees get?", "gold": [], "answer": null, "kind": "unanswerable", "split": "dev"}
+{"id": "u03", "question": "What is the address of the Bengaluru office?", "gold": [], "answer": null, "kind": "unanswerable", "split": "test"}
+{"id": "u04", "question": "Who is the chief executive of Larkspur?", "gold": [], "answer": null, "kind": "unanswerable", "split": "dev"}
+{"id": "u05", "question": "What is the company's stock ticker?", "gold": [], "answer": null, "kind": "unanswerable", "split": "test"}
+{"id": "u06", "question": "How do I book a meeting room?", "gold": [], "answer": null, "kind": "unanswerable", "split": "dev"}
+{"id": "u07", "question": "What is the dress code on Fridays?", "gold": [], "answer": null, "kind": "unanswerable", "split": "test"}
+{"id": "u08", "question": "How much is the home internet allowance?", "gold": [], "answer": null, "kind": "unanswerable", "split": "dev"}

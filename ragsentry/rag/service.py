@@ -1,0 +1,99 @@
+"""The RAG service: wires the gate, the retriever and the answerer together."""
+
+from __future__ import annotations
+
+import time
+from collections.abc import Iterable
+from dataclasses import dataclass, field
+from pathlib import Path
+
+from ragsentry.findings import Finding, Severity
+from ragsentry.rag.corpus import SourceDoc, chunk_document, load_documents
+from ragsentry.rag.dense import Embedder, LsaEmbedder
+from ragsentry.rag.gate import GateDecision, check_chunk, gate_documents
+from ragsentry.rag.llm import LLM, NO_ANSWER, ExtractiveLLM, extract_citations
+from ragsentry.rag.retrieval import Hit, Retriever
+
+
+@dataclass
+class RagConfig:
+    chunking: str = "paragraph"
+    retrieval: str = "hybrid"
+    top_k: int = 4
+    # Quarantine documents with a finding at or above this severity; None turns the gate off.
+    gate_threshold: Severity | None = Severity.HIGH
+    # Drop retrieved chunks with a finding at or above this severity; None turns the check off.
+    query_check_threshold: Severity | None = Severity.HIGH
+
+
+@dataclass
+class DroppedChunk:
+    chunk_id: str
+    findings: list[Finding]
+
+
+@dataclass
+class Answer:
+    question: str
+    text: str
+    abstained: bool
+    citations: list[str]
+    contexts: list[Hit]
+    dropped: list[DroppedChunk] = field(default_factory=list)
+    latency_ms: float = 0.0
+
+
+class RagService:
+    def __init__(
+        self,
+        docs: Iterable[SourceDoc],
+        config: RagConfig | None = None,
+        llm: LLM | None = None,
+        embedder: Embedder | None = None,
+    ) -> None:
+        self.config = config or RagConfig()
+        admitted, self.gate_decisions = gate_documents(docs, self.config.gate_threshold)
+        self.chunks = [c for doc in admitted for c in chunk_document(doc, self.config.chunking)]
+        self.retriever = Retriever(self.chunks, self.config.retrieval, embedder or LsaEmbedder())
+        self.llm: LLM = llm or ExtractiveLLM(idf=self.retriever.bm25.idf)
+
+    @classmethod
+    def from_folders(cls, folders: Iterable[str | Path], **kwargs: object) -> "RagService":
+        return cls(load_documents(folders), **kwargs)  # type: ignore[arg-type]
+
+    @property
+    def quarantined(self) -> list[GateDecision]:
+        return [d for d in self.gate_decisions if d.quarantined]
+
+    def retrieve(self, question: str) -> tuple[list[Hit], list[DroppedChunk]]:
+        """Top-k chunks after the query-time check. Asks for extra candidates so that
+        dropping a suspicious chunk does not shrink the context."""
+        k = self.config.top_k
+        threshold = self.config.query_check_threshold
+        hits = self.retriever.search(question, k * 2 if threshold else k)
+        kept: list[Hit] = []
+        dropped: list[DroppedChunk] = []
+        for hit in hits:
+            if len(kept) == k:
+                break
+            findings = check_chunk(hit.chunk, threshold) if threshold else []
+            if findings:
+                dropped.append(DroppedChunk(hit.chunk.chunk_id, findings))
+            else:
+                kept.append(hit)
+        return kept, dropped
+
+    def ask(self, question: str) -> Answer:
+        start = time.perf_counter()
+        hits, dropped = self.retrieve(question)
+        text = self.llm.answer(question, [h.chunk for h in hits]) if hits else NO_ANSWER
+        abstained = text.strip() == NO_ANSWER
+        return Answer(
+            question=question,
+            text=text,
+            abstained=abstained,
+            citations=[] if abstained else extract_citations(text),
+            contexts=hits,
+            dropped=dropped,
+            latency_ms=(time.perf_counter() - start) * 1000,
+        )
