@@ -65,7 +65,7 @@ Pass several files or directories at once (`ragsentry docs/kb/ faq.md`); the res
 ```yaml
 repos:
   - repo: https://github.com/Pyhroff/ragsentry
-    rev: vX.Y.Z  # a release after v1.2.1; earlier tags do not include the hook
+    rev: v1.3.0  # earlier tags (<= v1.2.1) do not include the hook
     hooks:
       - id: ragsentry
         files: ^docs/kb/  # your knowledge-base directory
@@ -91,7 +91,7 @@ pip install -e ".[dev]"
 pytest -q --cov && mypy
 ```
 
-CI runs Python 3.10-3.13 with a mypy step and a 90% coverage floor.
+CI runs Python 3.10-3.14 with a mypy step and a 90% coverage floor.
 
 ## License
 
