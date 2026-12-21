@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [1.3.0]
 
 - The CLI accepts several paths (`ragsentry docs/kb/ faq.md`) and combines the results; one path works as before.
 - `.pre-commit-hooks.yaml`: a `ragsentry` hook for Markdown and text documents, failing on high or critical findings.
