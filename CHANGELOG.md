@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+- New `ragsentry.rag` subpackage: a RAG service with ragsentry as its ingestion gate. Paragraph and fixed-window chunking, BM25 and LSA retrieval fused with Reciprocal Rank Fusion, a query-time re-scan of retrieved chunks, an offline extractive answerer with citations and abstention, an adapter for OpenAI-compatible servers (Ollama, llama.cpp, vLLM), a FastAPI app and a `ragsentry-rag` CLI.
+- `eval/`: a 34-document corpus, 71 questions with a dev/test split, 6 poisoned documents and an evaluation harness; tests fail if retrieval, answer quality or poisoning protection drop below the recorded floors.
+- New optional extras `rag` and `api`. The scanner's own dependencies are unchanged.
+
 ## [1.3.0]
 
 - The CLI accepts several paths (`ragsentry docs/kb/ faq.md`) and combines the results; one path works as before.
