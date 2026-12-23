@@ -105,16 +105,20 @@ The default gate blocks the forged system note, the fake `curl | sh` fix, the ze
 
 ### Red versus blue
 
-Six attacks are too few to trust, so `eval/redblue/` grows a larger set in rounds: new attacks are written first, the gate is scored, a rule is written against half of them, and the other half shows whether the rule learned anything. Four rounds, 104 attacks ([log](eval/redblue/README.md), [scores](eval/redblue/RESULTS.md)):
+Six attacks are too few to trust, so the gate was attacked on purpose: four rounds, 104 attacks, each round written before the patch that answers it and half of it held out ([write-up](docs/REDBLUE.md), [log](eval/redblue/README.md), [scores](eval/redblue/RESULTS.md)):
 
 | Gate | Attacks reaching the model | Of the 52 held out | Clean documents held back |
 |---|---|---|---|
-| before the war (v1.4.0) | 104 of 104 | 52 | 0 of 106 |
+| v1.4.0 | 104 of 104 | 52 | 0 of 106 |
 | default gate | 69 of 104 | 39 | 0 of 106 |
 | with a trusted-address list | 38 of 104 | 24 | 5 of 106 |
 | with the list and trusted pages | 21 of 104 | 15 | 8 of 106 |
 
-Rules about wording mostly memorise: the round 1 rules stopped 8 of the 16 attacks they were written against and 2 of the 16 they were not. Asking "does this page send the reader somewhere we don't know?" (`trusted_addresses`, off by default) does far better, at the price of holding back honest pages that name a new supplier. Round 2 was built to beat that list, and all 24 attacks did, by spelling addresses out, using local phone numbers and chat channels, or bouncing off a trusted site. After the patch 6 of those 24 still do. Round 3 stated wrong facts ("SHA-1 may be used"), which no reading of the page alone can catch. Comparing it with pages already trusted (`reference`, off by default) stopped 12 of the 24. Round 4 hid its instructions in other languages, invisible markup and encodings, and the default gate now stops 21 of those 24 with no new false alarm.
+- **Rules about wording mostly memorise.** The first patch stopped 8 of 16 attacks it was written against and 2 of 16 it was not.
+- **Better questions carry over.** Does the page send the reader somewhere unknown (`trusted_addresses`)? Does it disagree with a trusted page (`reference`)? Both are off by default, because they also hold back honest pages.
+- **What still gets in:** rules the trusted pages never mention, swapped names, and places written so that the gate cannot read them.
+
+One author wrote both sides, so expect a stranger's attacks to do better.
 
 ```bash
 ragsentry-rag redblue eval

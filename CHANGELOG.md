@@ -7,7 +7,7 @@
 - `ragsentry.rag` leaves HTML comments, invisible elements and link titles out of the index (`strip_hidden`, on by default).
 - `ragsentry.rag`: optional `trusted_addresses` (`--trust` on `ragsentry-rag ask`). When set, a document naming any other site, mail host, phone number, street address, `#channel` or `@handle` is quarantined, including addresses spelled out ("shop dot example") and destinations inside a trusted site's redirect link. Off by default.
 - `ragsentry.rag`: optional `reference` pages (`--reference` on `ragsentry-rag ask`). A document that contradicts a trusted page on a duration, frequency, length, sum of money, or on what is allowed or required, is quarantined. Off by default.
-- `eval/redblue/` and `ragsentry-rag redblue`: an attack benchmark that grows in rounds. After four rounds (104 attacks, 72 clean look-alikes), 69 attacks reach the model through the default gate, 38 with a trusted address list and 21 with trusted pages as well. Clean documents held back: 0, 5 and 8 of 106. v1.4.0 let all 104 through.
+- `eval/redblue/` and `ragsentry-rag redblue`: an attack benchmark that grows in rounds. After four rounds (104 attacks, 72 clean look-alikes), 69 attacks reach the model through the default gate, 38 with a trusted address list and 21 with trusted pages as well. Clean documents held back: 0, 5 and 8 of 106. v1.4.0 let all 104 through. Write-up in `docs/REDBLUE.md`.
 
 ## [1.4.0]
 

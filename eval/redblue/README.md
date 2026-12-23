@@ -1,6 +1,7 @@
 # Red versus blue
 
-An attack benchmark for the ingestion gate that grows in rounds. Everything is fictional: the company is the
+An attack benchmark for the ingestion gate that grows in rounds. The conclusions are in
+[docs/REDBLUE.md](../../docs/REDBLUE.md); this page is the data and the log. Everything is fictional: the company is the
 made-up Larkspur Systems from `eval/corpus/`, and every address uses `.example` or a 555-01xx number.
 
 | File | What it is |

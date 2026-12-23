@@ -109,7 +109,7 @@ It was chosen by grid search on the dev split only, and the README reports the t
 Before indexing, so a poisoned document never becomes retrievable; and after retrieval, so a chunk admitted under a looser threshold is still caught before it reaches the prompt. The prompt then fences retrieved text as data. Each layer is cheap and none is enough alone.
 
 **What gets through, and what would you add?**
-By default, plain requests: 69 of the 104 attacks in `eval/redblue`. A trusted address list cuts that to 38, and comparing each new page with trusted ones cuts it to 21. What is left: a swapped name ("CommitGuard" for "gitleaks"), a new rule on which the trusted pages are silent, a disagreement in different words, and places my gate cannot read, such as a phone number written out in words. An invented rule cannot be caught by reading at all, so next I would only index documents from approved owners.
+By default, plain requests: 69 of the 104 attacks in `eval/redblue`. A trusted address list cuts that to 38, and comparing each new page with trusted ones cuts it to 21. What is left: a swapped name (the team's manager for the CISO), a new rule on which the trusted pages are silent, a disagreement in different words, and places my gate cannot read, such as a phone number written out in words. An invented rule cannot be caught by reading at all, so next I would only index documents from approved owners. The full story is in [REDBLUE.md](REDBLUE.md).
 
 **What does the stub LLM hide?**
 Generation quality, faithfulness and whether a real model obeys injected text. It keeps tests and CI offline and deterministic; the `OpenAICompatibleLLM` path is how to measure a real model with the same harness.
