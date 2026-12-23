@@ -30,7 +30,7 @@ def ask(
     corpus: list[str] = typer.Option(..., "--corpus", "-c", help="Corpus folder (repeatable)."),
     gate: str = typer.Option("high", help="Quarantine documents at or above this severity, or 'off'."),
     top_k: int = typer.Option(4, help="Chunks given to the answerer."),
-    trust: list[str] = typer.Option([], help="Domain or phone number documents may name (repeatable). Anything else is quarantined."),
+    trust: list[str] = typer.Option([], help="Domain, phone number, street address, #channel or @handle documents may name (repeatable). Others are quarantined."),
     show_context: bool = typer.Option(False, "--show-context", help="Also print the retrieved chunks."),
 ) -> None:
     """Answer one question from the corpus."""

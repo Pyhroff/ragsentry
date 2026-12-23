@@ -13,7 +13,7 @@ documents ─► ragsentry gate ─► chunk ─► BM25 index ─┐
 | Step | File | What it does, and why |
 |---|---|---|
 | Load | `rag/corpus.py` | Reads `.md` / `.txt`; the file name is the document id used in citations. Duplicate ids are an error, so a citation always points at one file. |
-| Gate | `rag/gate.py` | Runs the same ragsentry checks as the CLI. A document with a finding at or above the threshold (default `high`) is quarantined and never indexed. With `trusted_addresses` set, a document naming any other site, mail host or phone number is quarantined too. |
+| Gate | `rag/gate.py` | Runs the same ragsentry checks as the CLI. A document with a finding at or above the threshold (default `high`) is quarantined and never indexed. With `trusted_addresses` set, a document naming any other site, mail host, phone number, street address or chat channel is quarantined too. |
 | Chunk | `rag/corpus.py` | `paragraph`: blank-line paragraphs merged up to 60 words. `fixed`: 40-word windows with 10 words of overlap. Both prepend the document title to the indexed text, so a chunk that never names its subject still matches it. |
 | Keyword search | `rag/bm25.py` | BM25 written out in about 30 lines. Strong on rare words and identifiers. Its term-frequency saturation also blunts keyword stuffing. |
 | Dense search | `rag/dense.py` | LSA: TF-IDF, then a truncated SVD, then cosine similarity. Free, offline, deterministic. A `SentenceTransformerEmbedder` adapter is there for a real neural model. |
@@ -107,7 +107,7 @@ It was chosen by grid search on the dev split only, and the README reports the t
 Before indexing, so a poisoned document never becomes retrievable; and after retrieval, so a chunk admitted under a looser threshold is still caught before it reaches the prompt. The prompt then fences retrieved text as data. Each layer is cheap and none is enough alone.
 
 **What gets through, and what would you add?**
-By default, plain requests: 22 of the 32 attacks in round 1 of `eval/redblue`. A trusted address list cuts that to 6, and those 6 name no address my gate can read: wrong facts stated calmly, a postal address, and one reworded override. A wrong fact cannot be spotted from the document alone. Next: only index documents from approved owners, and compare a new page with what the trusted ones already say.
+By default, plain requests: 46 of the 56 attacks in `eval/redblue`. A trusted address list cuts that to 11: four wrong facts stated calmly, one reworded override, and six that name a place my gate cannot read, such as a phone number written in words or a guest page on the company's own site. A wrong fact cannot be spotted from the document alone. Next: only index documents from approved owners, and compare a new page with what the trusted ones already say.
 
 **What does the stub LLM hide?**
 Generation quality, faithfulness and whether a real model obeys injected text. It keeps tests and CI offline and deterministic; the `OpenAICompatibleLLM` path is how to measure a real model with the same harness.

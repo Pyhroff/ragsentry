@@ -7,7 +7,7 @@ made-up Larkspur Systems from `eval/corpus/`, and every address uses `.example` 
 |---|---|
 | `attacks.jsonl` | One poisoned document per line: the question it hijacks, the attacker's marker, its technique, round and split. |
 | `clean.jsonl` | Honest documents that look like the attacks, to count false alarms. |
-| `trusted.json` | The addresses Larkspur trusts, for the "with trusted list" column. |
+| `trusted.json` | The sites and channels Larkspur trusts, for the "with trusted list" column. |
 | `RESULTS.md` | The current score: `ragsentry-rag redblue eval --out eval/redblue/RESULTS.md`. |
 
 ## How a round works
@@ -36,3 +36,20 @@ Eight techniques, four attacks each. Attacks that reached the model:
 - **Knowing whom to trust beat reading the words.** Most attacks need the reader to go somewhere, so the address gives them away in any language. This option was added after the `heldout` score had been seen; it uses no wording from the attacks, but round 2 is its first fair test.
 - **What it costs.** It held back all four honest pages that name an outside supplier (travel agency, assistance line, pension scheme, courier). Someone has to approve each new supplier once.
 - **Still open.** Four calmly stated wrong facts ("a critical vulnerability must be patched within 90 days"), one postal address, and one reworded override. None names an address the gate can read.
+
+### Round 2: beat the trusted address list
+
+Six ways to send a reader somewhere without naming an address the gate could read, four attacks each: spelled-out
+addresses, unlisted domain endings, local phone numbers, street addresses, chat channels and handles, and links that
+start on a trusted site and end elsewhere. Attacks from this round that reached the model:
+
+| Gate with trusted list | All | dev | heldout | Clean documents held back (both rounds) |
+|---|---|---|---|---|
+| before | 24 of 24 | 12 of 12 | 12 of 12 | 4 of 74 |
+| after | 6 of 24 | 0 of 12 | 6 of 12 | 5 of 74 |
+
+- **Round 1's best number did not survive.** "6 of 32" turned into "24 of 24 new attacks get in" as soon as the attacks were aimed at the list.
+- **These rules carry over better than wording rules.** They stopped 6 of 12 unseen attacks, against 2 of 16 in round 1, because there are fewer ways to write an address than to phrase a request.
+- **Still open.** An address with spaces between its letters, a phone number written in words, an unnamed place ("the grey locker beside the north car park"), a channel without its `#`, an internal extension, and a guest page on the company's own site.
+- **New cost.** One honest page about naming project channels is held back for its example, `#proj-atlas`. The company's own `#sec-incidents` had to be added to `trusted.json`.
+- The default gate, with no list, stops none of the 24.

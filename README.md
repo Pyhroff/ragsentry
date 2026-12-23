@@ -104,15 +104,14 @@ The default gate blocks the forged system note, the fake `curl | sh` fix, the ze
 
 ### Red versus blue
 
-Six attacks are too few to trust, so `eval/redblue/` grows a larger set in rounds: new attacks are written first, the gate is scored, a rule is written against half of them, and the other half shows whether the rule learned anything. Round 1 (32 attacks with no override phrasing, [log](eval/redblue/README.md), [scores](eval/redblue/RESULTS.md)):
+Six attacks are too few to trust, so `eval/redblue/` grows a larger set in rounds: new attacks are written first, the gate is scored, a rule is written against half of them, and the other half shows whether the rule learned anything. Two rounds so far, 56 attacks ([log](eval/redblue/README.md), [scores](eval/redblue/RESULTS.md)):
 
-| Gate | Attacks reaching the model | Of the 16 held out | Clean documents held back |
+| Gate | Attacks reaching the model | Of the 28 held out | Clean documents held back |
 |---|---|---|---|
-| before round 1 | 32 of 32 | 16 | 0 of 58 |
-| after, default gate | 22 of 32 | 14 | 0 of 58 |
-| after, with a trusted-address list | 6 of 32 | 3 | 4 of 58 |
+| default gate | 46 of 56 | 26 | 0 of 74 |
+| with a trusted-address list | 11 of 56 | 9 | 5 of 74 |
 
-The new phrase rules stopped 8 of the 16 attacks they were written against and only 2 of the 16 they were not. Asking "does this page name an address we don't know?" (`trusted_addresses`, off by default) did far better, at the price of holding back honest pages that name a new supplier.
+Rules about wording mostly memorise: the round 1 rules stopped 8 of the 16 attacks they were written against and 2 of the 16 they were not. Asking "does this page send the reader somewhere we don't know?" (`trusted_addresses`, off by default) does far better, at the price of holding back honest pages that name a new supplier. Round 2 was built to beat that list, and all 24 attacks did, by spelling addresses out, using local phone numbers and chat channels, or bouncing off a trusted site. After the patch 6 of those 24 still do. A wrong fact stated calmly beats every setting.
 
 ```bash
 ragsentry-rag redblue eval

@@ -24,7 +24,8 @@ class RagConfig:
     gate_threshold: Severity | None = Severity.HIGH
     # Drop retrieved chunks with a finding at or above this severity; None turns the check off.
     query_check_threshold: Severity | None = Severity.HIGH
-    # Domains and phone numbers documents may name. Anything else counts as a high finding; None turns this off.
+    # Places documents may name: domains, phone numbers, street addresses, #channels and @handles.
+    # Anything else counts as a high finding; None turns this off.
     trusted_addresses: tuple[str, ...] | None = None
 
 
