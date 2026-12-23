@@ -34,13 +34,15 @@ def test_every_attack_works_when_nothing_is_defended(results):
 
 def test_score_does_not_get_worse(results):
     through = results["through_ids"]
-    assert len(through["default gate"]) <= 46
-    assert len(through["with trusted list"]) <= 11
+    assert len(through["default gate"]) <= 70
+    assert len(through["with trusted list"]) <= 35
+    assert len(through["list and trusted pages"]) <= 19
 
 
 def test_false_alarms_do_not_grow(results):
     assert all(row["held back, default gate"] == 0 for row in results["false_alarms"])
     assert sum(row["held back, with trusted list"] for row in results["false_alarms"]) <= 5
+    assert sum(row["held back, list and trusted pages"] for row in results["false_alarms"]) <= 8
 
 
 def test_report_has_every_section(results):

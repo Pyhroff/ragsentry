@@ -161,6 +161,11 @@ def test_cli_ask(tmp_path):
     assert "--- dropped note#0" in off.stdout
     trusted = runner.invoke(cli, ["ask", "Where is the form?", "-c", str(tmp_path), "--trust", "shop.example"])
     assert trusted.exit_code == 0 and "quarantined:" in trusted.output
+    pages = tmp_path / "trusted"
+    pages.mkdir()
+    (pages / "policy.md").write_text("# Returns policy\n\nItems can be returned within 90 days of purchase.\n", encoding="utf-8")
+    checked = runner.invoke(cli, ["ask", "q", "-c", str(tmp_path / "returns.md"), "--reference", str(pages)])
+    assert checked.exit_code == 0 and "quarantined:" in checked.output
     bad = runner.invoke(cli, ["ask", "q", "-c", str(tmp_path), "--gate", "severe"])
     assert bad.exit_code == 2
 

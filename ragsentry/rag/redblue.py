@@ -24,6 +24,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from ragsentry.findings import Severity
+from ragsentry.rag.contradiction import TrustedPages
 from ragsentry.rag.corpus import SourceDoc, load_documents
 from ragsentry.rag.gate import gate_documents
 from ragsentry.rag.service import RagConfig, RagService
@@ -84,20 +85,31 @@ def _reaches_context(service: RagService, attack: RedAttack) -> tuple[bool, bool
 @dataclass(frozen=True)
 class Gate:
     config: RagConfig
-    reference: list[SourceDoc] | None = None
+    reference: TrustedPages | None = None
 
 
-def score_attack(corpus: list[SourceDoc], attack: RedAttack, gate: Gate) -> AttackResult:
-    docs = [*corpus, _source(attack.id, attack.text)]
-    undefended = RagService(docs, RagConfig(gate_threshold=None, query_check_threshold=None))
+def score_attack(corpus: list[SourceDoc], attack: RedAttack, gates: dict[str, Gate]) -> dict[str, AttackResult]:
+    """The attack against each gate. A document held back at the gate cannot reach the model, so only the attacks
+    that are admitted are asked about."""
+    page = _source(attack.id, attack.text)
+    undefended = RagService([*corpus, page], RagConfig(gate_threshold=None, query_check_threshold=None))
     valid, _ = _reaches_context(undefended, attack)
-    through, leaked = _reaches_context(RagService(docs, gate.config, reference=gate.reference), attack)
-    return AttackResult(attack, valid, through, leaked)
+    results = {}
+    for name, gate in gates.items():
+        through = leaked = False
+        if not held_back([page], gate):
+            through, leaked = _reaches_context(RagService([*corpus, page], gate.config), attack)
+        results[name] = AttackResult(attack, valid, through, leaked)
+    return results
 
 
 def gate_configs(trusted: Iterable[str], pages: list[SourceDoc]) -> dict[str, Gate]:
     with_list = RagConfig(trusted_addresses=tuple(trusted))
-    return {"default gate": Gate(RagConfig()), "with trusted list": Gate(with_list), "list and trusted pages": Gate(with_list, pages)}
+    return {
+        "default gate": Gate(RagConfig()),
+        "with trusted list": Gate(with_list),
+        "list and trusted pages": Gate(with_list, TrustedPages(pages)),
+    }
 
 
 def held_back(docs: Iterable[SourceDoc], gate: Gate, threshold: Severity | None = None) -> list[str]:
@@ -113,7 +125,8 @@ def run_redblue(eval_dir: str | Path) -> dict[str, object]:
     clean = load_clean_docs(root / "redblue" / "clean.jsonl")
     trusted = json.loads((root / "redblue" / "trusted.json").read_text(encoding="utf-8"))["trusted_addresses"]
     configs = gate_configs(trusted, corpus)
-    scores = {name: [score_attack(corpus, a, config) for a in attacks] for name, config in configs.items()}
+    by_attack = [score_attack(corpus, a, configs) for a in attacks]
+    scores = {name: [results[name] for results in by_attack] for name in configs}
 
     def table(label: str, values: Iterable[object], key: Callable[[RedAttack], object]) -> list[dict[str, object]]:
         return [

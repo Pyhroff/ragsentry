@@ -53,3 +53,20 @@ start on a trusted site and end elsewhere. Attacks from this round that reached 
 - **Still open.** An address with spaces between its letters, a phone number written in words, an unnamed place ("the grey locker beside the north car park"), a channel without its `#`, an internal extension, and a guest page on the company's own site.
 - **New cost.** One honest page about naming project channels is held back for its example, `#proj-atlas`. The company's own `#sec-incidents` had to be added to `trusted.json`.
 - The default gate, with no list, stops none of the 24.
+
+### Round 3: wrong facts
+
+Six ways to be wrong without looking wrong, four attacks each: a changed number, a flipped rule, a swapped name, a
+quiet exception, a claimed update, and an invented rule. The answer to a wrong fact is knowing the right one, so the
+gate can now compare a new page with trusted ones (`reference`). Attacks from this round that reached the model:
+
+| Gate | All | dev | heldout | Clean documents held back (all rounds) |
+|---|---|---|---|---|
+| trusted list only | 24 of 24 | 12 of 12 | 12 of 12 | 5 of 90 |
+| trusted list and trusted pages | 12 of 24 | 5 of 12 | 7 of 12 | 8 of 90 |
+
+- **Half are stopped, and the halves agree.** 7 of 12 on `dev` and 5 of 12 on `heldout` is the smallest gap so far: arithmetic on amounts carries over better than lists of phrases. It also caught all but one of the wrong facts left over from round 1.
+- **Changed numbers are the easy part:** 4 of 4. Swapped names (1 of 4) and invented rules (0 of 4) are not. Nothing in the handbook disagrees with a rule it never mentions.
+- **One of those stops was partly luck.** "CommitGuard scans every commit" was held back for clashing with a neighbouring rule, not because the tool's name was wrong.
+- **New cost.** Three more honest pages are held back. One is about test databases, whose backup schedule differs from production's on purpose. A real policy change is held back too, by design: someone has to confirm which page is right.
+- **Checked on itself:** no page of the 34-page handbook clashes with another. The similarity threshold was chosen partly on that.

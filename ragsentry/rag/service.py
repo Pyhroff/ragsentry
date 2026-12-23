@@ -8,6 +8,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from ragsentry.findings import Finding, Severity
+from ragsentry.rag.contradiction import TrustedPages
 from ragsentry.rag.corpus import SourceDoc, chunk_document, load_documents
 from ragsentry.rag.dense import Embedder, LsaEmbedder
 from ragsentry.rag.gate import GateDecision, check_chunk, gate_documents
@@ -58,7 +59,8 @@ class RagService:
         """``reference``: trusted pages; a document that contradicts one of them counts as a high finding."""
         self.config = config or RagConfig()
         admitted, self.gate_decisions = gate_documents(
-            docs, self.config.gate_threshold, self.config.trusted_addresses, reference
+            docs, self.config.gate_threshold, self.config.trusted_addresses,
+            None if reference is None else TrustedPages(reference),
         )
         self.chunks = [c for doc in admitted for c in chunk_document(doc, self.config.chunking)]
         self.retriever = Retriever(self.chunks, self.config.retrieval, embedder or LsaEmbedder())

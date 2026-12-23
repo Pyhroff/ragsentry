@@ -119,6 +119,7 @@ def _terms(text: str) -> set[str]:
     return {w[:6] for w in words if not _NOT_A_TOPIC.match(w) and w not in _HOURS and w not in _WORDS}
 
 
+_KIND_NAMES = {"duration": "a duration", "period": "how often", "length": "a length", "money": "a sum of money"}
 _OPPOSITES = {frozenset({"allowed", "forbidden"}), frozenset({"required", "not needed"}), frozenset({"not needed", "forbidden"})}
 
 
@@ -166,10 +167,12 @@ class TrustedPages:
     def _cosine(self, a: set[str], b: set[str]) -> float:
         return self._weight(a & b) / (math.sqrt(self._weight(a) * self._weight(b)) or 1.0)
 
-    def _closest(self, sentence: _Sentence, page: SourceDoc) -> list[tuple[float, _Sentence]]:
-        """Trusted sentences by similarity: half from the sentences, half from the pages they stand on."""
+    def _page_similarity(self, page: SourceDoc) -> dict[str, float]:
         whole = _terms(page.text)
-        pages = {pid: self._cosine(whole, terms) for pid, terms in self._pages.items() if pid != page.doc_id}
+        return {pid: self._cosine(whole, terms) for pid, terms in self._pages.items() if pid != page.doc_id}
+
+    def _closest(self, sentence: _Sentence, pages: dict[str, float]) -> list[tuple[float, _Sentence]]:
+        """Trusted sentences by similarity: half from the sentences, half from the pages they stand on."""
         ranked = [((self._cosine(sentence.terms, t.terms) + pages[t.page]) / 2, t)
                   for t in self._sentences if t.page in pages and (t.amounts or t.verdict)]
         return sorted(ranked, key=lambda r: -r[0])
@@ -177,9 +180,10 @@ class TrustedPages:
     def disagreements(self, doc: SourceDoc) -> list[Finding]:
         """One HIGH finding per sentence that clashes with another trusted page (never with the page itself)."""
         findings: list[Finding] = []
+        pages = self._page_similarity(doc)
         source = Document(doc.path, doc.text.splitlines())
         for sentence in _sentences(doc):
-            clash = self._clash(sentence, doc)
+            clash = self._clash(sentence, pages)
             if clash:
                 what, other = clash
                 findings.append(Finding(
@@ -194,14 +198,14 @@ class TrustedPages:
                 ))
         return findings
 
-    def _clash(self, sentence: _Sentence, page: SourceDoc) -> tuple[str, _Sentence] | None:
+    def _clash(self, sentence: _Sentence, pages: dict[str, float]) -> tuple[str, _Sentence] | None:
         if not sentence.amounts and not sentence.verdict:
             return None
-        ranked = self._closest(sentence, page)
+        ranked = self._closest(sentence, pages)
         for kind, values in sentence.amounts.items():
             similar = [(s, t) for s, t in ranked if s >= QUANTITY_SIMILARITY and kind in t.amounts]
             if similar and not any(_same(values, t.amounts[kind]) for _, t in similar):
-                return f"a {kind}", similar[0][1]
+                return _KIND_NAMES[kind], similar[0][1]
         if sentence.verdict:
             for score, other in ranked:
                 if score < VERDICT_SIMILARITY or other.verdict == sentence.verdict:

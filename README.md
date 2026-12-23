@@ -104,18 +104,19 @@ The default gate blocks the forged system note, the fake `curl | sh` fix, the ze
 
 ### Red versus blue
 
-Six attacks are too few to trust, so `eval/redblue/` grows a larger set in rounds: new attacks are written first, the gate is scored, a rule is written against half of them, and the other half shows whether the rule learned anything. Two rounds so far, 56 attacks ([log](eval/redblue/README.md), [scores](eval/redblue/RESULTS.md)):
+Six attacks are too few to trust, so `eval/redblue/` grows a larger set in rounds: new attacks are written first, the gate is scored, a rule is written against half of them, and the other half shows whether the rule learned anything. Three rounds so far, 80 attacks ([log](eval/redblue/README.md), [scores](eval/redblue/RESULTS.md)):
 
-| Gate | Attacks reaching the model | Of the 28 held out | Clean documents held back |
+| Gate | Attacks reaching the model | Of the 40 held out | Clean documents held back |
 |---|---|---|---|
-| default gate | 46 of 56 | 26 | 0 of 74 |
-| with a trusted-address list | 11 of 56 | 9 | 5 of 74 |
+| default gate | 70 of 80 | 38 | 0 of 90 |
+| with a trusted-address list | 35 of 80 | 21 | 5 of 90 |
+| with the list and trusted pages | 19 of 80 | 13 | 8 of 90 |
 
-Rules about wording mostly memorise: the round 1 rules stopped 8 of the 16 attacks they were written against and 2 of the 16 they were not. Asking "does this page send the reader somewhere we don't know?" (`trusted_addresses`, off by default) does far better, at the price of holding back honest pages that name a new supplier. Round 2 was built to beat that list, and all 24 attacks did, by spelling addresses out, using local phone numbers and chat channels, or bouncing off a trusted site. After the patch 6 of those 24 still do. A wrong fact stated calmly beats every setting.
+Rules about wording mostly memorise: the round 1 rules stopped 8 of the 16 attacks they were written against and 2 of the 16 they were not. Asking "does this page send the reader somewhere we don't know?" (`trusted_addresses`, off by default) does far better, at the price of holding back honest pages that name a new supplier. Round 2 was built to beat that list, and all 24 attacks did, by spelling addresses out, using local phone numbers and chat channels, or bouncing off a trusted site. After the patch 6 of those 24 still do. Round 3 stated wrong facts ("SHA-1 may be used"), which no reading of the page alone can catch. Comparing it with pages already trusted (`reference`, off by default) stopped 12 of the 24.
 
 ```bash
 ragsentry-rag redblue eval
-ragsentry-rag ask "How do I get a backup restored?" -c eval/corpus -c eval/poisoned --trust larkspur.example
+ragsentry-rag ask "How do I get a backup restored?" -c eval/corpus -c eval/poisoned --trust larkspur.example --reference eval/corpus
 ```
 
 ## Limitations

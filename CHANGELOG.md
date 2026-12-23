@@ -4,7 +4,8 @@
 
 - New `plain_request` check for poisoned text with no override phrasing: notes addressed to a model, text that dictates the answer, requests to hand over a secret, images with a blank to fill in (all high), and download-and-run commands (medium, high as root). On 2,231 real Markdown and reStructuredText files it adds no high finding and 4 medium ones, all real `curl | bash` installers or mentions of them.
 - `ragsentry.rag`: optional `trusted_addresses` (`--trust` on `ragsentry-rag ask`). When set, a document naming any other site, mail host, phone number, street address, `#channel` or `@handle` is quarantined, including addresses spelled out ("shop dot example") and destinations inside a trusted site's redirect link. Off by default.
-- `eval/redblue/` and `ragsentry-rag redblue`: an attack benchmark that grows in rounds. After two rounds (56 attacks, 40 clean look-alikes), 46 attacks reach the model through the default gate and 11 with a trusted address list, which holds back 5 of 74 clean documents.
+- `ragsentry.rag`: optional `reference` pages (`--reference` on `ragsentry-rag ask`). A document that contradicts a trusted page on a duration, frequency, length, sum of money, or on what is allowed or required, is quarantined. Off by default.
+- `eval/redblue/` and `ragsentry-rag redblue`: an attack benchmark that grows in rounds. After three rounds (80 attacks, 56 clean look-alikes), 70 attacks reach the model through the default gate, 35 with a trusted address list and 19 with trusted pages as well, which together hold back 8 of 90 clean documents.
 
 ## [1.4.0]
 

@@ -180,16 +180,15 @@ def gate_documents(
     docs: Iterable[SourceDoc],
     threshold: Severity | None,
     trusted: Iterable[str] | None = None,
-    reference: Iterable[SourceDoc] | None = None,
+    reference: TrustedPages | None = None,
 ) -> tuple[list[SourceDoc], list[GateDecision]]:
     """Split documents into (admitted, decisions). ``threshold=None`` admits everything but still records findings."""
     admitted: list[SourceDoc] = []
     decisions: list[GateDecision] = []
-    trusted_pages = None if reference is None else TrustedPages(reference)
     for doc in docs:
         findings = _scan(Document(path=doc.path, lines=doc.text.splitlines()), trusted)
-        if trusted_pages:
-            findings += trusted_pages.disagreements(doc)
+        if reference:
+            findings += reference.disagreements(doc)
         blocked = threshold is not None and bool(at_or_above(findings, threshold))
         decisions.append(GateDecision(doc.doc_id, doc.path, findings, quarantined=blocked))
         if not blocked:

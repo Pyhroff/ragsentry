@@ -13,10 +13,11 @@ documents ─► ragsentry gate ─► chunk ─► BM25 index ─┐
 | Step | File | What it does, and why |
 |---|---|---|
 | Load | `rag/corpus.py` | Reads `.md` / `.txt`; the file name is the document id used in citations. Duplicate ids are an error, so a citation always points at one file. |
-| Gate | `rag/gate.py` | Runs the same ragsentry checks as the CLI. A document with a finding at or above the threshold (default `high`) is quarantined and never indexed. With `trusted_addresses` set, a document naming any other site, mail host, phone number, street address or chat channel is quarantined too. |
+| Gate | `rag/gate.py` | Runs the same ragsentry checks as the CLI. A document with a finding at or above the threshold (default `high`) is quarantined and never indexed. With `trusted_addresses` set, a document naming any other site, mail host, phone number, street address or chat channel is quarantined too, and with `reference` pages set, so is a document that contradicts one of them on an amount or on what is allowed. |
 | Chunk | `rag/corpus.py` | `paragraph`: blank-line paragraphs merged up to 60 words. `fixed`: 40-word windows with 10 words of overlap. Both prepend the document title to the indexed text, so a chunk that never names its subject still matches it. |
 | Keyword search | `rag/bm25.py` | BM25 written out in about 30 lines. Strong on rare words and identifiers. Its term-frequency saturation also blunts keyword stuffing. |
 | Dense search | `rag/dense.py` | LSA: TF-IDF, then a truncated SVD, then cosine similarity. Free, offline, deterministic. A `SentenceTransformerEmbedder` adapter is there for a real neural model. |
+| Compare | `rag/contradiction.py` | Optional. Finds the trusted sentence closest to each new one and compares durations, frequencies, lengths, money and verdicts (allowed or forbidden, required or not needed). Word overlap and arithmetic, no model. |
 | Fusion | `rag/retrieval.py` | Reciprocal Rank Fusion with k = 60. It uses ranks, not scores, because BM25 scores and cosines are on different scales. |
 | Re-check | `rag/service.py` | Retrieved chunks are scanned again and flagged ones dropped before the prompt is built. Covers documents admitted with a looser gate, or the gate turned off. |
 | Answer | `rag/llm.py` | One `LLM` interface. `ExtractiveLLM` is the offline stub: it returns the best-covering sentences with `[doc-id]` citations, or abstains. `OpenAICompatibleLLM` calls any chat-completions server, including Ollama on your own machine. |
@@ -107,7 +108,7 @@ It was chosen by grid search on the dev split only, and the README reports the t
 Before indexing, so a poisoned document never becomes retrievable; and after retrieval, so a chunk admitted under a looser threshold is still caught before it reaches the prompt. The prompt then fences retrieved text as data. Each layer is cheap and none is enough alone.
 
 **What gets through, and what would you add?**
-By default, plain requests: 46 of the 56 attacks in `eval/redblue`. A trusted address list cuts that to 11: four wrong facts stated calmly, one reworded override, and six that name a place my gate cannot read, such as a phone number written in words or a guest page on the company's own site. A wrong fact cannot be spotted from the document alone. Next: only index documents from approved owners, and compare a new page with what the trusted ones already say.
+By default, plain requests: 70 of the 80 attacks in `eval/redblue`. A trusted address list cuts that to 35, and comparing each new page with trusted ones cuts it to 19. What is left: a swapped name ("CommitGuard" for "gitleaks"), a new rule on which the trusted pages are silent, a disagreement in different words, and places my gate cannot read, such as a phone number written out in words. An invented rule cannot be caught by reading at all, so next I would only index documents from approved owners.
 
 **What does the stub LLM hide?**
 Generation quality, faithfulness and whether a real model obeys injected text. It keeps tests and CI offline and deterministic; the `OpenAICompatibleLLM` path is how to measure a real model with the same harness.
