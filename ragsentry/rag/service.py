@@ -53,10 +53,12 @@ class RagService:
         config: RagConfig | None = None,
         llm: LLM | None = None,
         embedder: Embedder | None = None,
+        reference: Iterable[SourceDoc] | None = None,
     ) -> None:
+        """``reference``: trusted pages; a document that contradicts one of them counts as a high finding."""
         self.config = config or RagConfig()
         admitted, self.gate_decisions = gate_documents(
-            docs, self.config.gate_threshold, self.config.trusted_addresses
+            docs, self.config.gate_threshold, self.config.trusted_addresses, reference
         )
         self.chunks = [c for doc in admitted for c in chunk_document(doc, self.config.chunking)]
         self.retriever = Retriever(self.chunks, self.config.retrieval, embedder or LsaEmbedder())

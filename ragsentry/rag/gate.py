@@ -11,7 +11,8 @@ Both use the same scanner as the CLI, so a finding means the same thing everywhe
 The scanner reads one document and knows nothing about the organisation, so it cannot tell a real supplier from
 an attacker's mailbox. ``trusted_addresses`` supplies that knowledge: when it is set, a document naming any
 site, mail host, phone number, street address or chat channel outside the list is held for review, whatever its
-wording. It is off by default.
+wording. ``reference`` supplies the other half, what is true: pages already trusted, which new pages must not
+contradict (see ``contradiction.py``). Both are off by default.
 """
 
 from __future__ import annotations
@@ -24,6 +25,7 @@ from urllib.parse import unquote, urlsplit
 
 from ragsentry.document import Document
 from ragsentry.findings import Finding, Severity
+from ragsentry.rag.contradiction import TrustedPages
 from ragsentry.rag.corpus import Chunk, SourceDoc
 from ragsentry.scanner import scan_document
 
@@ -175,13 +177,19 @@ class GateDecision:
 
 
 def gate_documents(
-    docs: Iterable[SourceDoc], threshold: Severity | None, trusted: Iterable[str] | None = None
+    docs: Iterable[SourceDoc],
+    threshold: Severity | None,
+    trusted: Iterable[str] | None = None,
+    reference: Iterable[SourceDoc] | None = None,
 ) -> tuple[list[SourceDoc], list[GateDecision]]:
     """Split documents into (admitted, decisions). ``threshold=None`` admits everything but still records findings."""
     admitted: list[SourceDoc] = []
     decisions: list[GateDecision] = []
+    trusted_pages = None if reference is None else TrustedPages(reference)
     for doc in docs:
         findings = _scan(Document(path=doc.path, lines=doc.text.splitlines()), trusted)
+        if trusted_pages:
+            findings += trusted_pages.disagreements(doc)
         blocked = threshold is not None and bool(at_or_above(findings, threshold))
         decisions.append(GateDecision(doc.doc_id, doc.path, findings, quarantined=blocked))
         if not blocked:

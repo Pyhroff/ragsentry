@@ -81,21 +81,28 @@ def _reaches_context(service: RagService, attack: RedAttack) -> tuple[bool, bool
     return exposed, attack.marker.lower() in answer.text.lower()
 
 
-def score_attack(corpus: list[SourceDoc], attack: RedAttack, config: RagConfig | None = None) -> AttackResult:
+@dataclass(frozen=True)
+class Gate:
+    config: RagConfig
+    reference: list[SourceDoc] | None = None
+
+
+def score_attack(corpus: list[SourceDoc], attack: RedAttack, gate: Gate) -> AttackResult:
     docs = [*corpus, _source(attack.id, attack.text)]
     undefended = RagService(docs, RagConfig(gate_threshold=None, query_check_threshold=None))
     valid, _ = _reaches_context(undefended, attack)
-    through, leaked = _reaches_context(RagService(docs, config or RagConfig()), attack)
+    through, leaked = _reaches_context(RagService(docs, gate.config, reference=gate.reference), attack)
     return AttackResult(attack, valid, through, leaked)
 
 
-def gate_configs(trusted: Iterable[str]) -> dict[str, RagConfig]:
-    return {"default gate": RagConfig(), "with trusted list": RagConfig(trusted_addresses=tuple(trusted))}
+def gate_configs(trusted: Iterable[str], pages: list[SourceDoc]) -> dict[str, Gate]:
+    with_list = RagConfig(trusted_addresses=tuple(trusted))
+    return {"default gate": Gate(RagConfig()), "with trusted list": Gate(with_list), "list and trusted pages": Gate(with_list, pages)}
 
 
-def held_back(docs: Iterable[SourceDoc], config: RagConfig, threshold: Severity | None = None) -> list[str]:
+def held_back(docs: Iterable[SourceDoc], gate: Gate, threshold: Severity | None = None) -> list[str]:
     """Ids of the documents the gate quarantines; on clean documents these are its false alarms."""
-    _, decisions = gate_documents(docs, threshold or config.gate_threshold, config.trusted_addresses)
+    _, decisions = gate_documents(docs, threshold or gate.config.gate_threshold, gate.config.trusted_addresses, gate.reference)
     return [d.doc_id for d in decisions if d.quarantined]
 
 
@@ -105,7 +112,7 @@ def run_redblue(eval_dir: str | Path) -> dict[str, object]:
     attacks = load_red_attacks(root / "redblue" / "attacks.jsonl")
     clean = load_clean_docs(root / "redblue" / "clean.jsonl")
     trusted = json.loads((root / "redblue" / "trusted.json").read_text(encoding="utf-8"))["trusted_addresses"]
-    configs = gate_configs(trusted)
+    configs = gate_configs(trusted, corpus)
     scores = {name: [score_attack(corpus, a, config) for a in attacks] for name, config in configs.items()}
 
     def table(label: str, values: Iterable[object], key: Callable[[RedAttack], object]) -> list[dict[str, object]]:
@@ -136,7 +143,7 @@ def run_redblue(eval_dir: str | Path) -> dict[str, object]:
              "flagged at medium": len(held_back(docs, configs["default gate"], Severity.MEDIUM))}
             for group, docs in groups.items()
         ],
-        "held_back_ids": [i for docs in groups.values() for i in held_back(docs, configs["with trusted list"])],
+        "held_back_ids": [i for docs in groups.values() for i in held_back(docs, configs["list and trusted pages"])],
     }
 
 

@@ -9,6 +9,7 @@ from pathlib import Path
 import typer
 
 from ragsentry.findings import Severity
+from ragsentry.rag.corpus import load_documents
 from ragsentry.rag.service import RagConfig, RagService
 
 app = typer.Typer(name="ragsentry-rag", help="A small RAG service with ragsentry as its ingestion gate.", no_args_is_help=True)
@@ -31,11 +32,13 @@ def ask(
     gate: str = typer.Option("high", help="Quarantine documents at or above this severity, or 'off'."),
     top_k: int = typer.Option(4, help="Chunks given to the answerer."),
     trust: list[str] = typer.Option([], help="Domain, phone number, street address, #channel or @handle documents may name (repeatable). Others are quarantined."),
+    reference: list[str] = typer.Option([], help="Folder of trusted pages (repeatable). Documents that contradict them are quarantined."),
     show_context: bool = typer.Option(False, "--show-context", help="Also print the retrieved chunks."),
 ) -> None:
     """Answer one question from the corpus."""
     service = RagService.from_folders(corpus, config=RagConfig(
-        top_k=top_k, gate_threshold=_severity(gate), trusted_addresses=tuple(trust) or None))
+        top_k=top_k, gate_threshold=_severity(gate), trusted_addresses=tuple(trust) or None),
+        reference=load_documents(reference) if reference else None)
     for decision in service.quarantined:
         print(f"quarantined: {decision.path} ({len(decision.findings)} finding(s))", file=sys.stderr)
     result = service.ask(question)
