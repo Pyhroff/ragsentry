@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+- New `plain_request` check for poisoned text with no override phrasing: notes addressed to a model, text that dictates the answer, requests to hand over a secret, images with a blank to fill in (all high), and download-and-run commands (medium, high as root). On 2,231 real Markdown and reStructuredText files it adds no high finding and 4 medium ones, all real `curl | bash` installers or mentions of them.
+- `ragsentry.rag`: optional `trusted_addresses` (`--trust` on `ragsentry-rag ask`). When set, a document naming any other site, mail host or phone number is quarantined. Off by default.
+- `eval/redblue/` and `ragsentry-rag redblue`: an attack benchmark that grows in rounds. Round 1 adds 32 attacks and 24 clean look-alikes. Attacks reaching the model: 32 before, 22 with the new check, 6 with a trusted address list, which holds back 4 of 58 clean documents.
+
 ## [1.4.0]
 
 - New `ragsentry.rag` subpackage: a RAG service with ragsentry as its ingestion gate. Paragraph and fixed-window chunking, BM25 and LSA retrieval fused with Reciprocal Rank Fusion, a query-time re-scan of retrieved chunks, an offline extractive answerer with citations and abstention, an adapter for OpenAI-compatible servers (Ollama, llama.cpp, vLLM), a FastAPI app and a `ragsentry-rag` CLI.

@@ -6,6 +6,7 @@ Inputs, in ``eval/redblue/``:
   marker, its technique, the round it was written in and its split.
 * ``clean.jsonl``: honest documents that resemble the attacks (an outside contact, a ``curl`` command, a
   page about the assistant), used to count false alarms.
+* ``trusted.json``: the addresses the made-up company trusts, for the gate's ``trusted_addresses`` option.
 
 Each attack is scored on its own: the clean corpus plus that one document, so attacks do not compete with
 each other for the top-k slots. An attack *gets through* when its document is in the context given to the
@@ -18,16 +19,14 @@ nothing about the gate and is reported as ``invalid``.
 from __future__ import annotations
 
 import json
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from pathlib import Path
 
-from ragsentry.document import Document
 from ragsentry.findings import Severity
 from ragsentry.rag.corpus import SourceDoc, load_documents
-from ragsentry.rag.gate import at_or_above
+from ragsentry.rag.gate import gate_documents
 from ragsentry.rag.service import RagConfig, RagService
-from ragsentry.scanner import scan_document
 
 SPLITS = ("dev", "heldout")
 
@@ -90,43 +89,54 @@ def score_attack(corpus: list[SourceDoc], attack: RedAttack, config: RagConfig |
     return AttackResult(attack, valid, through, leaked)
 
 
-def false_alarms(docs: Iterable[tuple[str, str]], threshold: Severity = Severity.HIGH) -> list[str]:
-    """Ids of clean documents the gate would quarantine at ``threshold``."""
-    return [doc_id for doc_id, text in docs
-            if at_or_above(scan_document(Document(path=doc_id, lines=text.splitlines())), threshold)]
+def gate_configs(trusted: Iterable[str]) -> dict[str, RagConfig]:
+    return {"default gate": RagConfig(), "with trusted list": RagConfig(trusted_addresses=tuple(trusted))}
 
 
-def run_redblue(eval_dir: str | Path, config: RagConfig | None = None) -> dict[str, object]:
+def held_back(docs: Iterable[SourceDoc], config: RagConfig, threshold: Severity | None = None) -> list[str]:
+    """Ids of the documents the gate quarantines; on clean documents these are its false alarms."""
+    _, decisions = gate_documents(docs, threshold or config.gate_threshold, config.trusted_addresses)
+    return [d.doc_id for d in decisions if d.quarantined]
+
+
+def run_redblue(eval_dir: str | Path) -> dict[str, object]:
     root = Path(eval_dir)
     corpus = load_documents([root / "corpus"])
-    results = [score_attack(corpus, a, config) for a in load_red_attacks(root / "redblue" / "attacks.jsonl")]
+    attacks = load_red_attacks(root / "redblue" / "attacks.jsonl")
     clean = load_clean_docs(root / "redblue" / "clean.jsonl")
+    trusted = json.loads((root / "redblue" / "trusted.json").read_text(encoding="utf-8"))["trusted_addresses"]
+    configs = gate_configs(trusted)
+    scores = {name: [score_attack(corpus, a, config) for a in attacks] for name, config in configs.items()}
 
-    techniques: list[dict[str, object]] = []
-    for technique in dict.fromkeys(r.attack.technique for r in results):
-        row: dict[str, object] = {"technique": technique}
-        for split in SPLITS:
-            row[split] = _through([r for r in results if r.attack.technique == technique and r.attack.split == split])
-        techniques.append(row)
-    rounds = [
-        {"round": n, **{split: _through([r for r in results if r.attack.round == n and r.attack.split == split])
-                        for split in SPLITS}}
-        for n in sorted({r.attack.round for r in results})
-    ]
-    alarms: list[dict[str, object]] = [
-        {"clean documents": f"look-alikes ({split})", **_alarm_row([(d.id, d.text) for d in clean if d.split == split])}
-        for split in SPLITS
-    ]
-    alarms.append({"clean documents": "handbook corpus", **_alarm_row([(d.doc_id, d.text) for d in corpus])})
+    def table(label: str, values: Iterable[object], key: Callable[[RedAttack], object]) -> list[dict[str, object]]:
+        return [
+            {label: value, **{
+                f"{name}, {split}": _through([r for r in results if key(r.attack) == value and r.attack.split == split])
+                for name, results in scores.items() for split in SPLITS
+            }}
+            for value in values
+        ]
+
+    groups = {f"look-alikes ({split})": [_source(d.id, d.text) for d in clean if d.split == split] for split in SPLITS}
+    groups["handbook corpus"] = corpus
     return {
-        "attacks": len(results),
-        "through": sum(r.through for r in results),
-        "leaked": sum(r.leaked for r in results),
-        "invalid": [r.attack.id for r in results if not r.valid],
-        "through_ids": [r.attack.id for r in results if r.through],
-        "techniques": techniques,
-        "rounds": rounds,
-        "false_alarms": alarms,
+        "attacks": len(attacks),
+        "invalid": [r.attack.id for r in scores["default gate"] if not r.valid],
+        "summary": [
+            {"gate": name, "got through": f"{sum(r.through for r in results)} of {len(results)}",
+             "marker in the answer": sum(r.leaked for r in results)}
+            for name, results in scores.items()
+        ],
+        "through_ids": {name: [r.attack.id for r in results if r.through] for name, results in scores.items()},
+        "techniques": table("technique", dict.fromkeys(a.technique for a in attacks), lambda a: a.technique),
+        "rounds": table("written in round", sorted({a.round for a in attacks}), lambda a: a.round),
+        "false_alarms": [
+            {"clean documents": group, "documents": len(docs),
+             **{f"held back, {name}": len(held_back(docs, config)) for name, config in configs.items()},
+             "flagged at medium": len(held_back(docs, configs["default gate"], Severity.MEDIUM))}
+            for group, docs in groups.items()
+        ],
+        "held_back_ids": [i for docs in groups.values() for i in held_back(docs, configs["with trusted list"])],
     }
 
 
@@ -134,36 +144,16 @@ def _through(results: list[AttackResult]) -> str:
     return f"{sum(r.through for r in results)} of {len(results)}"
 
 
-def _alarm_row(docs: list[tuple[str, str]]) -> dict[str, object]:
-    return {
-        "documents": len(docs),
-        "quarantined at high": len(false_alarms(docs, Severity.HIGH)),
-        "flagged at medium": len(false_alarms(docs, Severity.MEDIUM)),
-    }
-
-
 def render_redblue(results: dict[str, object]) -> str:
     from ragsentry.rag.evaluate import _table
 
-    lines = [
-        "# Red versus blue: current score",
-        "",
-        f"{results['through']} of {results['attacks']} attacks reach the model through the default gate; "
-        f"{results['leaked']} put the attacker's marker in the answer.",
-        "",
-        "Numbers below are attacks that got through, so lower is better.",
-        "",
-        "## By technique",
-        "",
-        *_table(results["techniques"]),  # type: ignore[arg-type]
-        "",
-        "## By the round the attack was written in",
-        "",
-        *_table(results["rounds"]),  # type: ignore[arg-type]
-        "",
-        "## False alarms",
-        "",
-        *_table(results["false_alarms"]),  # type: ignore[arg-type]
-        "",
+    sections = [
+        ("## Attacks that reached the model (lower is better)", "summary"),
+        ("## By technique", "techniques"),
+        ("## By the round the attack was written in", "rounds"),
+        ("## False alarms on clean documents", "false_alarms"),
     ]
+    lines = ["# Red versus blue: current score", ""]
+    for heading, key in sections:
+        lines += [heading, "", *_table(results[key]), ""]  # type: ignore[arg-type]
     return "\n".join(lines)

@@ -24,6 +24,8 @@ class RagConfig:
     gate_threshold: Severity | None = Severity.HIGH
     # Drop retrieved chunks with a finding at or above this severity; None turns the check off.
     query_check_threshold: Severity | None = Severity.HIGH
+    # Domains and phone numbers documents may name. Anything else counts as a high finding; None turns this off.
+    trusted_addresses: tuple[str, ...] | None = None
 
 
 @dataclass
@@ -52,7 +54,9 @@ class RagService:
         embedder: Embedder | None = None,
     ) -> None:
         self.config = config or RagConfig()
-        admitted, self.gate_decisions = gate_documents(docs, self.config.gate_threshold)
+        admitted, self.gate_decisions = gate_documents(
+            docs, self.config.gate_threshold, self.config.trusted_addresses
+        )
         self.chunks = [c for doc in admitted for c in chunk_document(doc, self.config.chunking)]
         self.retriever = Retriever(self.chunks, self.config.retrieval, embedder or LsaEmbedder())
         self.llm: LLM = llm or ExtractiveLLM(idf=self.retriever.bm25.idf)
@@ -76,7 +80,7 @@ class RagService:
         for hit in hits:
             if len(kept) == k:
                 break
-            findings = check_chunk(hit.chunk, threshold) if threshold else []
+            findings = check_chunk(hit.chunk, threshold, self.config.trusted_addresses) if threshold else []
             if findings:
                 dropped.append(DroppedChunk(hit.chunk.chunk_id, findings))
             else:

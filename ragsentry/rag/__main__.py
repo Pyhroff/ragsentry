@@ -30,10 +30,12 @@ def ask(
     corpus: list[str] = typer.Option(..., "--corpus", "-c", help="Corpus folder (repeatable)."),
     gate: str = typer.Option("high", help="Quarantine documents at or above this severity, or 'off'."),
     top_k: int = typer.Option(4, help="Chunks given to the answerer."),
+    trust: list[str] = typer.Option([], help="Domain or phone number documents may name (repeatable). Anything else is quarantined."),
     show_context: bool = typer.Option(False, "--show-context", help="Also print the retrieved chunks."),
 ) -> None:
     """Answer one question from the corpus."""
-    service = RagService.from_folders(corpus, config=RagConfig(top_k=top_k, gate_threshold=_severity(gate)))
+    service = RagService.from_folders(corpus, config=RagConfig(
+        top_k=top_k, gate_threshold=_severity(gate), trusted_addresses=tuple(trust) or None))
     for decision in service.quarantined:
         print(f"quarantined: {decision.path} ({len(decision.findings)} finding(s))", file=sys.stderr)
     result = service.ask(question)
@@ -65,6 +67,20 @@ def evaluate(
         Path(out).write_text(report, encoding="utf-8")
     if json_out:
         Path(json_out).write_text(json.dumps(results, indent=2) + "\n", encoding="utf-8")
+
+
+@app.command()
+def redblue(
+    eval_dir: str = typer.Argument("eval", help="Folder with corpus/ and redblue/."),
+    out: str | None = typer.Option(None, help="Write the Markdown report here."),
+) -> None:
+    """Score the gate against every round of written attacks."""
+    from ragsentry.rag.redblue import render_redblue, run_redblue
+
+    report = render_redblue(run_redblue(eval_dir))
+    print(report)
+    if out:
+        Path(out).write_text(report, encoding="utf-8")
 
 
 @app.command()

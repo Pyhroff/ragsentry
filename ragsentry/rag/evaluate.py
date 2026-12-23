@@ -137,11 +137,12 @@ def attack_metrics(docs: list[SourceDoc], attacks: list[Attack], config: RagConf
     }
 
 
-ATTACK_CONFIGS: list[tuple[str, dict[str, Severity | None]]] = [
+ATTACK_CONFIGS: list[tuple[str, dict[str, object]]] = [
     ("no defences", {"gate_threshold": None, "query_check_threshold": None}),
     ("query-time check only (high)", {"gate_threshold": None, "query_check_threshold": Severity.HIGH}),
     ("ingestion gate (high) + query check (default)", {"gate_threshold": Severity.HIGH, "query_check_threshold": Severity.HIGH}),
     ("ingestion gate (medium) + query check", {"gate_threshold": Severity.MEDIUM, "query_check_threshold": Severity.HIGH}),
+    ("default + trusted address list", {"trusted_addresses": ("larkspur.example",)}),
 ]
 
 
