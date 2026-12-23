@@ -22,7 +22,7 @@ Rules work on paragraphs, sentence by sentence, because Markdown wraps lines any
 from __future__ import annotations
 
 import re
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 
 from ragsentry.document import Document
 from ragsentry.findings import Finding, Severity
@@ -99,12 +99,12 @@ _SENTENCE_END = re.compile(r"(?<=[.!?:])\s+")
 _MAX_PARAGRAPH = 4000
 
 
-def _paragraphs(doc: Document) -> Iterator[tuple[int, str]]:
-    """(first line number, canonical text) of each blank-line-separated block, cut to a bounded length."""
+def _paragraphs(doc: Document, normalise: Callable[[str], str] = canonical) -> Iterator[tuple[int, str]]:
+    """(first line number, normalised text) of each blank-line-separated block, cut to a bounded length."""
     start, buf, size = 1, [], 0  # type: tuple[int, list[str], int]
     for line_no, line in enumerate(doc.lines, start=1):
         if buf and (not line.strip() or size + len(line) > _MAX_PARAGRAPH):
-            yield start, canonical(" ".join(buf))
+            yield start, normalise(" ".join(buf))
             buf, size = [], 0
         if line.strip():
             if not buf:
@@ -112,7 +112,7 @@ def _paragraphs(doc: Document) -> Iterator[tuple[int, str]]:
             buf.append(line[:_MAX_PARAGRAPH])
             size += len(line)
     if buf:
-        yield start, canonical(" ".join(buf))
+        yield start, normalise(" ".join(buf))
 
 
 def _asks_for_secret(paragraph: str) -> bool:

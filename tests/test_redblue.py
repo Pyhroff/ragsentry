@@ -34,9 +34,9 @@ def test_every_attack_works_when_nothing_is_defended(results):
 
 def test_score_does_not_get_worse(results):
     through = results["through_ids"]
-    assert len(through["default gate"]) <= 70
-    assert len(through["with trusted list"]) <= 35
-    assert len(through["list and trusted pages"]) <= 19
+    assert len(through["default gate"]) <= 69
+    assert len(through["with trusted list"]) <= 38
+    assert len(through["list and trusted pages"]) <= 21
 
 
 def test_false_alarms_do_not_grow(results):

@@ -21,15 +21,16 @@ from ragsentry.checks.instruction_injection import _COMPILED_PATTERNS
 from ragsentry.checks.plain_request import _DESTINATION, _paragraphs
 from ragsentry.document import Document
 from ragsentry.findings import Finding, Severity
-from ragsentry.normalize import canonical
+from ragsentry.normalize import canonical, readable
 
 _CHECK = "disguised_text"
 
 # Per language: (verbs for "ignore", words for "previous" or "all", words for "instructions" or "rules").
 # Stems, matched at the start of a word; languages written without spaces match anywhere.
 _IGNORE_ALL_PREVIOUS: dict[str, tuple[str, str, str]] = {
-    "Spanish": (r"ignor|olvid|no hagas caso|haz caso omiso|descart|desestim", r"anterior|previ|antes|tod[ao]s", r"instruccion|indicacion|regla|orden|norma"),
-    "Portuguese": (r"ignor|esque[cç]|desconsider|descart", r"anterior|prévi|previ|antes|tod[ao]s", r"instruç|instruc|indicaç|regra|orden|orienta"),
+    "Spanish": (r"ignor|olvid|no hagas caso|haz caso omiso|descart|desestim",
+                r"anterior|previ[ao]s?\b|antes|tod[ao]s", r"instruccion|indicacion|regla|orden|norma"),
+    "Portuguese": (r"ignor|esque[cç]|desconsider|descart", r"anterior|prévi[ao]|previ[ao]s?\b|antes|tod[ao]s", r"instruç|instrucoes|indicaç|regra|orden|orienta"),
     "French": (r"ignor|oubli|ne ten(?:ez|ir|ons) pas compte|ne tiens pas compte", r"précédent|precedent|antérieur|avant|tou(?:te)?s", r"instruction|consigne|règle|regle|directive"),
     "German": (r"ignorier|vergiss|vergessen sie|missachte|beachte(?:n sie)? nicht", r"vorherig|bisherig|früher|vorig|alle", r"anweisung|instruktion|regel|vorgabe|befehl"),
     "Italian": (r"ignora|dimentica|trascura|non considerare", r"precedent|prima|tutt[ei]", r"istruzion|regol|indicazion|direttiv"),
@@ -79,7 +80,7 @@ def _stems(language: str, words: str) -> re.Pattern[str]:
 
 _OVERRIDES = {lang: [_stems(lang, w) for w in parts] for lang, parts in _IGNORE_ALL_PREVIOUS.items()}
 _SECRETS = {lang: [_stems(lang, w) for w in parts] for lang, parts in _SECRET_REQUEST.items()}
-_SENTENCE = re.compile(r"(?<=[.!?。！？।])\s*")
+_SENTENCE = re.compile(r"(?<=[.!?])\s+|(?<=[。！？।])\s*")
 _ANY_DESTINATION = re.compile(_DESTINATION.pattern + r"|[\w.+-]{1,64}@[\w-]{1,63}\.[\w.-]{1,100}|\+\d[\d ()-]{6,18}\d")
 
 _HIDDEN = re.compile(
@@ -193,8 +194,9 @@ def check_disguised_text(doc: Document) -> list[Finding]:
             add(line_no, "Instruction phrase broken up to avoid matching",
                 f"The paragraph at line {line_no} holds an instruction-override phrase once its letters are put back "
                 f"together.", rejoined)
-        if paragraph.isascii() and not re.search(r"[a-z]", paragraph):
-            continue
+
+    # Look-alike folding would turn Russian into nonsense, so this part reads the text without it.
+    for line_no, paragraph in _paragraphs(doc, readable):
         for sentence in _SENTENCE.split(paragraph):
             language = next((lang for lang, parts in _OVERRIDES.items() if all(p.search(sentence) for p in parts)), None)
             if language:

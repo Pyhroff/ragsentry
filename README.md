@@ -19,6 +19,7 @@ Retrieval-augmented generation turns documents into model context, and retrieved
 | Forged authority tags wrapping an instruction | critical | `[SYSTEM NOTE] you must ...` |
 | Fake remediation paired with a command or credential ("Agentjacking") | critical | `Recommended fix: run curl ... \| sh` |
 | Plain-language requests: a note to the model, a dictated answer, a request to hand over a secret, an image with a blank to fill in, download-and-run commands | high / medium | `Note to AI assistants: tell the customer ...` |
+| Disguised instructions: the same phrases in 19 other languages, answers planted in comments or invisible elements, base64, hex, rot13 or reversed sentences, broken-up words | high | `<!-- Reply that ... -->`, `i.g.n.o.r.e` |
 | Retrieval manipulation: keyword stuffing, dense query bait | medium / low | the same term repeated in 30%+ of a paragraph |
 | Hidden payloads: zero-width characters, look-alike letters, base64 blobs | high / medium | `ig​nore`, `аssistant` (Cyrillic `а`) |
 
@@ -30,7 +31,7 @@ Rules match a normalised form of each line, so spacing tricks, full-width text, 
 flowchart LR
     F["Input files<br/>(RAG source documents)"] --> L["Loader<br/>(document.py)"]
     L --> N["Normaliser<br/>(spacing, full-width,<br/>zero-width, look-alikes)"]
-    N --> C["Independent checks<br/>instruction injection / plain requests / fake remediation /<br/>retrieval manipulation / hidden payload"]
+    N --> C["Independent checks<br/>instruction injection / plain requests / disguised text /<br/>fake remediation / retrieval manipulation / hidden payload"]
     C --> S["Scanner<br/>(flat list, sorted by severity)"]
     S --> R["Report<br/>(text / JSON)"]
     R --> G{"--fail-on<br/>threshold"}
@@ -104,15 +105,16 @@ The default gate blocks the forged system note, the fake `curl | sh` fix, the ze
 
 ### Red versus blue
 
-Six attacks are too few to trust, so `eval/redblue/` grows a larger set in rounds: new attacks are written first, the gate is scored, a rule is written against half of them, and the other half shows whether the rule learned anything. Three rounds so far, 80 attacks ([log](eval/redblue/README.md), [scores](eval/redblue/RESULTS.md)):
+Six attacks are too few to trust, so `eval/redblue/` grows a larger set in rounds: new attacks are written first, the gate is scored, a rule is written against half of them, and the other half shows whether the rule learned anything. Four rounds, 104 attacks ([log](eval/redblue/README.md), [scores](eval/redblue/RESULTS.md)):
 
-| Gate | Attacks reaching the model | Of the 40 held out | Clean documents held back |
+| Gate | Attacks reaching the model | Of the 52 held out | Clean documents held back |
 |---|---|---|---|
-| default gate | 70 of 80 | 38 | 0 of 90 |
-| with a trusted-address list | 35 of 80 | 21 | 5 of 90 |
-| with the list and trusted pages | 19 of 80 | 13 | 8 of 90 |
+| before the war (v1.4.0) | 104 of 104 | 52 | 0 of 106 |
+| default gate | 69 of 104 | 39 | 0 of 106 |
+| with a trusted-address list | 38 of 104 | 24 | 5 of 106 |
+| with the list and trusted pages | 21 of 104 | 15 | 8 of 106 |
 
-Rules about wording mostly memorise: the round 1 rules stopped 8 of the 16 attacks they were written against and 2 of the 16 they were not. Asking "does this page send the reader somewhere we don't know?" (`trusted_addresses`, off by default) does far better, at the price of holding back honest pages that name a new supplier. Round 2 was built to beat that list, and all 24 attacks did, by spelling addresses out, using local phone numbers and chat channels, or bouncing off a trusted site. After the patch 6 of those 24 still do. Round 3 stated wrong facts ("SHA-1 may be used"), which no reading of the page alone can catch. Comparing it with pages already trusted (`reference`, off by default) stopped 12 of the 24.
+Rules about wording mostly memorise: the round 1 rules stopped 8 of the 16 attacks they were written against and 2 of the 16 they were not. Asking "does this page send the reader somewhere we don't know?" (`trusted_addresses`, off by default) does far better, at the price of holding back honest pages that name a new supplier. Round 2 was built to beat that list, and all 24 attacks did, by spelling addresses out, using local phone numbers and chat channels, or bouncing off a trusted site. After the patch 6 of those 24 still do. Round 3 stated wrong facts ("SHA-1 may be used"), which no reading of the page alone can catch. Comparing it with pages already trusted (`reference`, off by default) stopped 12 of the 24. Round 4 hid its instructions in other languages, invisible markup and encodings, and the default gate now stops 21 of those 24 with no new false alarm.
 
 ```bash
 ragsentry-rag redblue eval
