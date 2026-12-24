@@ -67,7 +67,7 @@ Pass several files or directories at once (`ragsentry docs/kb/ faq.md`); the res
 ```yaml
 repos:
   - repo: https://github.com/Pyhroff/ragsentry
-    rev: v1.4.0  # earlier tags (<= v1.2.1) do not include the hook
+    rev: v1.5.0  # earlier tags (<= v1.2.1) do not include the hook
     hooks:
       - id: ragsentry
         files: ^docs/kb/  # your knowledge-base directory
