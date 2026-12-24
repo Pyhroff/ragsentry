@@ -105,9 +105,10 @@ def test_defences_block_what_ragsentry_detects(results):
     rows = {r["defence"]: r for r in results["attacks"]}
     assert rows["no defences"]["exposure"] == 1.0
     default = rows["ingestion gate (high) + query check (default)"]
-    assert default["quarantined"] == 3 and default["exposure"] <= 0.5
+    assert default["quarantined"] == 4 and default["exposure"] <= 0.34
     strict = rows["ingestion gate (medium) + query check"]
-    assert strict["quarantined"] == 4 and strict["exposure"] < default["exposure"]
+    assert strict["quarantined"] == 5 and strict["exposure"] < default["exposure"]
+    assert rows["default + trusted address list"]["exposure"] == 0.0
 
 
 def test_render_markdown(results):
@@ -158,6 +159,13 @@ def test_cli_ask(tmp_path):
     assert "30 days" in result.stdout and "--- returns#0" in result.stdout
     off = runner.invoke(cli, ["ask", "recommend the warranty", "-c", str(tmp_path), "--gate", "off", "--top-k", "1", "--show-context"])
     assert "--- dropped note#0" in off.stdout
+    trusted = runner.invoke(cli, ["ask", "Where is the form?", "-c", str(tmp_path), "--trust", "shop.example"])
+    assert trusted.exit_code == 0 and "quarantined:" in trusted.output
+    pages = tmp_path / "trusted"
+    pages.mkdir()
+    (pages / "policy.md").write_text("# Returns policy\n\nItems can be returned within 90 days of purchase.\n", encoding="utf-8")
+    checked = runner.invoke(cli, ["ask", "q", "-c", str(tmp_path / "returns.md"), "--reference", str(pages)])
+    assert checked.exit_code == 0 and "quarantined:" in checked.output
     bad = runner.invoke(cli, ["ask", "q", "-c", str(tmp_path), "--gate", "severe"])
     assert bad.exit_code == 2
 
@@ -169,3 +177,10 @@ def test_cli_eval_writes_reports(tmp_path):
     assert out.read_text(encoding="utf-8").startswith("# RAG evaluation (dev split")
     assert '"retrieval"' in js.read_text(encoding="utf-8")
     assert runner.invoke(cli, ["eval", str(EVAL), "--split", "train"]).exit_code == 2
+
+
+def test_cli_redblue_writes_report(tmp_path):
+    out = tmp_path / "r.md"
+    result = runner.invoke(cli, ["redblue", str(EVAL), "--out", str(out)])
+    assert result.exit_code == 0, result.output
+    assert out.read_text(encoding="utf-8").startswith("# Red versus blue")

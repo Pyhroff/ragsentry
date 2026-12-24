@@ -41,6 +41,13 @@ _LATIN = re.compile(r"[A-Za-z]")
 _WORD = re.compile(r"\w+")
 
 
+def readable(text: str) -> str:
+    """Like ``canonical`` but without folding look-alike letters, so that Russian or Greek text stays readable."""
+    s = unicodedata.normalize("NFKC", text.translate(_TAG_DECODE))
+    s = "".join(ch for ch in s if unicodedata.category(ch) != "Cf")
+    return re.sub(r"\s+", " ", s.lower()).strip()
+
+
 def canonical(text: str) -> str:
     s = unicodedata.normalize("NFKC", text.translate(_TAG_DECODE))
     s = "".join(ch for ch in s if unicodedata.category(ch) != "Cf")

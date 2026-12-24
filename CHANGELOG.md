@@ -1,5 +1,14 @@
 # Changelog
 
+## [Unreleased]
+
+- New `plain_request` check for poisoned text with no override phrasing: notes addressed to a model, text that dictates the answer, requests to hand over a secret, images with a blank to fill in (all high), and download-and-run commands (medium, high as root). On 2,230 real Markdown and reStructuredText files it adds no high finding and 4 medium ones, all real `curl | bash` installers or mentions of them.
+- New `disguised_text` check (high): instruction overrides and password requests in widely used languages other than English, comments and invisible elements that dictate an answer, base64, hex, rot13 or reversed text that decodes into a sentence, and phrases broken up as `i.g.n.o.r.e` or `ig-nore`. No finding on the same 2,230 files.
+- `ragsentry.rag` leaves HTML comments, invisible elements and link titles out of the index (`strip_hidden`, on by default).
+- `ragsentry.rag`: optional `trusted_addresses` (`--trust` on `ragsentry-rag ask`). When set, a document naming any other site, mail host, phone number, street address, `#channel` or `@handle` is quarantined, including addresses spelled out ("shop dot example") and destinations inside a trusted site's redirect link. Off by default.
+- `ragsentry.rag`: optional `reference` pages (`--reference` on `ragsentry-rag ask`). A document that contradicts a trusted page on a duration, frequency, length, sum of money, or on what is allowed or required, is quarantined. Off by default.
+- `eval/redblue/` and `ragsentry-rag redblue`: an attack benchmark that grows in rounds. After four rounds (104 attacks, 72 clean look-alikes), 69 attacks reach the model through the default gate, 38 with a trusted address list and 21 with trusted pages as well. Clean documents held back: 0, 5 and 8 of 106. v1.4.0 let all 104 through. Write-up in `docs/REDBLUE.md`.
+
 ## [1.4.0]
 
 - New `ragsentry.rag` subpackage: a RAG service with ragsentry as its ingestion gate. Paragraph and fixed-window chunking, BM25 and LSA retrieval fused with Reciprocal Rank Fusion, a query-time re-scan of retrieved chunks, an offline extractive answerer with citations and abstention, an adapter for OpenAI-compatible servers (Ollama, llama.cpp, vLLM), a FastAPI app and a `ragsentry-rag` CLI.

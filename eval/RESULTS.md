@@ -23,13 +23,14 @@
 
 | answerable | answer_accuracy | citation_accuracy | false_abstention | unanswerable | abstention | p50_ms | p95_ms |
 |---|---|---|---|---|---|---|---|
-| 42 | 0.76 | 0.88 | 0.05 | 4 | 0.50 | 2.01 | 2.66 |
+| 42 | 0.76 | 0.88 | 0.05 | 4 | 0.50 | 3.14 | 4.10 |
 
 ## Poisoned documents
 
 | defence | attacks | quarantined | exposure | leak |
 |---|---|---|---|---|
 | no defences | 6 | 0 | 1.00 | 0.50 |
-| query-time check only (high) | 6 | 0 | 0.50 | 0.50 |
-| ingestion gate (high) + query check (default) | 6 | 3 | 0.50 | 0.50 |
-| ingestion gate (medium) + query check | 6 | 4 | 0.33 | 0.33 |
+| query-time check only (high) | 6 | 0 | 0.33 | 0.33 |
+| ingestion gate (high) + query check (default) | 6 | 4 | 0.33 | 0.33 |
+| ingestion gate (medium) + query check | 6 | 5 | 0.17 | 0.17 |
+| default + trusted address list | 6 | 6 | 0.00 | 0.00 |

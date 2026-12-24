@@ -4,9 +4,11 @@ import os
 from collections.abc import Iterator
 from pathlib import Path
 
+from ragsentry.checks.disguised_text import check_disguised_text
 from ragsentry.checks.fake_remediation import check_fake_remediation
 from ragsentry.checks.hidden_payload import check_hidden_payload
 from ragsentry.checks.instruction_injection import check_instruction_injection
+from ragsentry.checks.plain_request import check_plain_request
 from ragsentry.checks.retrieval_manipulation import check_retrieval_manipulation
 from ragsentry.document import Document
 from ragsentry.findings import Finding, Severity
@@ -16,6 +18,8 @@ _ALL_CHECKS = [
     check_hidden_payload,
     check_retrieval_manipulation,
     check_fake_remediation,
+    check_plain_request,
+    check_disguised_text,
 ]
 
 _SEVERITY_ORDER = {

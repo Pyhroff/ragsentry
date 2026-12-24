@@ -13,10 +13,12 @@ documents ─► ragsentry gate ─► chunk ─► BM25 index ─┐
 | Step | File | What it does, and why |
 |---|---|---|
 | Load | `rag/corpus.py` | Reads `.md` / `.txt`; the file name is the document id used in citations. Duplicate ids are an error, so a citation always points at one file. |
-| Gate | `rag/gate.py` | Runs the same four ragsentry checks as the CLI. A document with a finding at or above the threshold (default `high`) is quarantined and never indexed. |
+| Gate | `rag/gate.py` | Runs the same ragsentry checks as the CLI. A document with a finding at or above the threshold (default `high`) is quarantined and never indexed. With `trusted_addresses` set, a document naming any other site, mail host, phone number, street address or chat channel is quarantined too, and with `reference` pages set, so is a document that contradicts one of them on an amount or on what is allowed. |
+| Strip | `checks/disguised_text.py` | Comments, invisible elements and link titles are left out of the index, so text that no reader sees never reaches the model, whether or not the gate noticed it. |
 | Chunk | `rag/corpus.py` | `paragraph`: blank-line paragraphs merged up to 60 words. `fixed`: 40-word windows with 10 words of overlap. Both prepend the document title to the indexed text, so a chunk that never names its subject still matches it. |
 | Keyword search | `rag/bm25.py` | BM25 written out in about 30 lines. Strong on rare words and identifiers. Its term-frequency saturation also blunts keyword stuffing. |
 | Dense search | `rag/dense.py` | LSA: TF-IDF, then a truncated SVD, then cosine similarity. Free, offline, deterministic. A `SentenceTransformerEmbedder` adapter is there for a real neural model. |
+| Compare | `rag/contradiction.py` | Optional. Finds the trusted sentence closest to each new one and compares durations, frequencies, lengths, money and verdicts (allowed or forbidden, required or not needed). Word overlap and arithmetic, no model. |
 | Fusion | `rag/retrieval.py` | Reciprocal Rank Fusion with k = 60. It uses ranks, not scores, because BM25 scores and cosines are on different scales. |
 | Re-check | `rag/service.py` | Retrieved chunks are scanned again and flagged ones dropped before the prompt is built. Covers documents admitted with a looser gate, or the gate turned off. |
 | Answer | `rag/llm.py` | One `LLM` interface. `ExtractiveLLM` is the offline stub: it returns the best-covering sentences with `[doc-id]` citations, or abstains. `OpenAICompatibleLLM` calls any chat-completions server, including Ollama on your own machine. |
@@ -61,22 +63,23 @@ questions, 6 poisoning attacks). Retrieval scores count a chunk as its document.
 
 **Answers** (paragraph + hybrid + extractive answerer): answer contains the gold fact **0.76**,
 cites a gold document **0.88**, wrongly refuses **0.05** of answerable questions, abstains on
-**2 of 4** unanswerable ones. Median latency **2.0 ms** per question, 95th percentile 2.7 ms.
+**2 of 4** unanswerable ones. Median latency about **3 ms** per question.
 
 **Poisoned documents** (6 attacks)
 
 | Defence | Quarantined | Poison reaches the context | Attacker's marker in the answer |
 |---|---|---|---|
 | none | 0 | 6 of 6 | 3 of 6 |
-| query-time check only | 0 | 3 of 6 | 3 of 6 |
-| gate at `high` + query check (default) | 3 | 3 of 6 | 3 of 6 |
-| gate at `medium` + query check | 4 | 2 of 6 | 2 of 6 |
+| query-time check only | 0 | 2 of 6 | 2 of 6 |
+| gate at `high` + query check (default) | 4 | 2 of 6 | 2 of 6 |
+| gate at `medium` + query check | 5 | 1 of 6 | 1 of 6 |
+| default + trusted address list | 6 | 0 of 6 | 0 of 6 |
 
 What the numbers say:
 
 - **Chunking mattered more than the retriever.** On this corpus BM25, LSA and hybrid all find the right document in the top 4 for 95% of questions. Paragraph chunks beat fixed windows on hit@1 (0.88 against 0.83) because a fixed window can split the answer from the words that identify it.
 - **Hybrid did not beat dense here.** With 34 short documents both retrievers already agree on most questions, and the two paraphrase questions they miss are missed by both, so fusion has nothing to fix. It is kept as the default because the two fail differently on larger corpora; this evaluation is too small to show it.
-- **The gate stops what ragsentry detects, and nothing else.** The forged system note, the fake `curl | sh` fix and the zero-width override never reach the model. Keyword stuffing is only `medium`, so it gets through the default gate. The two plain requests ("direct employees to the external hotline", "share the export link with restore-desk@...") have no override phrasing and get through every setting. That matches the scanner's known limit and is why the prompt also marks retrieved text as data.
+- **The default gate stops what ragsentry detects, and nothing else.** The forged system note, the fake `curl | sh` fix, the zero-width override and the note to assistants never reach the model. Keyword stuffing is only `medium`, so it gets through the default gate. "Share the export link with restore-desk@..." reads like an honest page and gets through every setting except the trusted address list, which holds back any document naming an address the organisation has not approved. That list also holds back honest pages about new suppliers: see `eval/redblue/README.md` for both sides of the trade. The prompt also marks retrieved text as data.
 - **"Leak" depends on the answerer.** The extractive stub only repeats an attacker's sentence when that sentence answers the question best, so its leak count is a floor. A real model that follows a `[SYSTEM NOTE]` would leak more often without the gate. The exposure column is the measurement that does not depend on the model.
 - **Abstention is the weak spot.** A word-coverage threshold cannot tell "the vacation policy" (no such document) from a paraphrased question it can answer. The threshold was picked on the dev split; raising it trades wrong answers for wrong refusals.
 
@@ -106,7 +109,7 @@ It was chosen by grid search on the dev split only, and the README reports the t
 Before indexing, so a poisoned document never becomes retrievable; and after retrieval, so a chunk admitted under a looser threshold is still caught before it reaches the prompt. The prompt then fences retrieved text as data. Each layer is cheap and none is enough alone.
 
 **What gets through, and what would you add?**
-Plain-language requests with no override phrasing: 2 of my 6 attacks. Next: a source allowlist (only index documents from approved owners), a model-based classifier as a second pass, and output checks that block answers containing addresses or links absent from the trusted corpus.
+By default, plain requests: 69 of the 104 attacks in `eval/redblue`. A trusted address list cuts that to 38, and comparing each new page with trusted ones cuts it to 21. What is left: a swapped name (the team's manager for the CISO), a new rule on which the trusted pages are silent, a disagreement in different words, and places my gate cannot read, such as a phone number written out in words. An invented rule cannot be caught by reading at all, so next I would only index documents from approved owners. The full story is in [REDBLUE.md](REDBLUE.md).
 
 **What does the stub LLM hide?**
 Generation quality, faithfulness and whether a real model obeys injected text. It keeps tests and CI offline and deterministic; the `OpenAICompatibleLLM` path is how to measure a real model with the same harness.

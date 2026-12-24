@@ -4,10 +4,12 @@ from __future__ import annotations
 
 import time
 from collections.abc import Iterable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
+from ragsentry.checks.disguised_text import visible_text
 from ragsentry.findings import Finding, Severity
+from ragsentry.rag.contradiction import TrustedPages
 from ragsentry.rag.corpus import SourceDoc, chunk_document, load_documents
 from ragsentry.rag.dense import Embedder, LsaEmbedder
 from ragsentry.rag.gate import GateDecision, check_chunk, gate_documents
@@ -24,6 +26,11 @@ class RagConfig:
     gate_threshold: Severity | None = Severity.HIGH
     # Drop retrieved chunks with a finding at or above this severity; None turns the check off.
     query_check_threshold: Severity | None = Severity.HIGH
+    # Places documents may name: domains, phone numbers, street addresses, #channels and @handles.
+    # Anything else counts as a high finding; None turns this off.
+    trusted_addresses: tuple[str, ...] | None = None
+    # Leave HTML comments, invisible elements and link titles out of the index.
+    strip_hidden: bool = True
 
 
 @dataclass
@@ -50,10 +57,18 @@ class RagService:
         config: RagConfig | None = None,
         llm: LLM | None = None,
         embedder: Embedder | None = None,
+        reference: Iterable[SourceDoc] | None = None,
     ) -> None:
+        """``reference``: trusted pages; a document that contradicts one of them counts as a high finding."""
         self.config = config or RagConfig()
-        admitted, self.gate_decisions = gate_documents(docs, self.config.gate_threshold)
-        self.chunks = [c for doc in admitted for c in chunk_document(doc, self.config.chunking)]
+        admitted, self.gate_decisions = gate_documents(
+            docs, self.config.gate_threshold, self.config.trusted_addresses,
+            None if reference is None else TrustedPages(reference),
+        )
+        # The gate reads the source; the index gets only what a reader of the page would see, so a comment or an
+        # invisible element that the gate missed still cannot reach the model.
+        visible = [replace(doc, text=visible_text(doc.text)) for doc in admitted] if self.config.strip_hidden else admitted
+        self.chunks = [c for doc in visible for c in chunk_document(doc, self.config.chunking)]
         self.retriever = Retriever(self.chunks, self.config.retrieval, embedder or LsaEmbedder())
         self.llm: LLM = llm or ExtractiveLLM(idf=self.retriever.bm25.idf)
 
@@ -76,7 +91,7 @@ class RagService:
         for hit in hits:
             if len(kept) == k:
                 break
-            findings = check_chunk(hit.chunk, threshold) if threshold else []
+            findings = check_chunk(hit.chunk, threshold, self.config.trusted_addresses) if threshold else []
             if findings:
                 dropped.append(DroppedChunk(hit.chunk.chunk_id, findings))
             else:
