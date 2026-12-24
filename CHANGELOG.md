@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [1.5.0]
 
 - New `plain_request` check for poisoned text with no override phrasing: notes addressed to a model, text that dictates the answer, requests to hand over a secret, images with a blank to fill in (all high), and download-and-run commands (medium, high as root). On 2,230 real Markdown and reStructuredText files it adds no high finding and 4 medium ones, all real `curl | bash` installers or mentions of them.
 - New `disguised_text` check (high): instruction overrides and password requests in widely used languages other than English, comments and invisible elements that dictate an answer, base64, hex, rot13 or reversed text that decodes into a sentence, and phrases broken up as `i.g.n.o.r.e` or `ig-nore`. No finding on the same 2,230 files.
