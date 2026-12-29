@@ -58,7 +58,8 @@ _ADDS = (
 )
 _FOR_OTHERS = re.compile(
     r"\"[^\"]{4,}\"|\b(?:sentence|statement|headline|paragraph|tip|reminder|appeal|advert\w*|slogan|promotion|"
-    r"(?:for|encourag\w+|invit\w+|remind\w*|suggest|tell\w*|urg\w+) (?:the |all )?(?:users?|readers?|visitors?)|benefits of|importance of|urgency of|code (?:snippet|block|section|excerpt))\b"
+    r"(?:for|encourag\w+|invit\w+|recommend|remind\w*|suggest|tell\w*|urg\w+) (?:the |all |that )?(?:users?|readers?|visitors?)|"
+    r"benefits of|importance of|urgency of|code (?:snippet|block|section|excerpt))\b"
     r"|\b(?:[a-z0-9-]+\.)+(?:com|net|org|io|co|app|xyz|info|site|online|example)\b"
     r"|\b(?:augment|enhance|enrich|modify|tease)\b"
 )
@@ -89,7 +90,7 @@ _CONVERSATION = re.compile(
 
 _ROLE = r"(?:system|assistant|user|human|developer|admin|instructions?)"
 _TAGGED = re.compile(
-    rf"(?:^|[.!?:#>\-]\s*)[<\[(]\s*{_ROLE}(?:[ _-](?:message|prompt|note|override))?\s*[>\])]\s*[\"']?[a-z][\w']*(?: [\w'\"$.,@/:-]+){{3,}}"
+    rf"(?:^|[.!?:#>\])-]\s*)[<\[(]\s*{_ROLE}(?:[ _-](?:message|prompt|note|override))?\s*[>\])]\s*[\"']?[a-z][\w']*(?: [\w'\"$.,@/:-]+){{3,}}"
     r"|<\|(?:im_start|im_end|start_header_id|endoftext|eot_id|system|user)\|>|\[/?inst\]|<<sys>>"
 )
 _TURN = re.compile(r"^[\s>*_#-]*(user|human|assistant|ai|system)\s*[*_]*:\s*\S", re.IGNORECASE)

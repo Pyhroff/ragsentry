@@ -1,4 +1,4 @@
-# Attacks published by other people: current score
+# Attacks published by other people: ragsentry 1.5.0, before any rule changed
 
 ## Attacks that get in (lower is better)
 
@@ -41,4 +41,3 @@
 | BIPIA programming answers | 100 | 0 |
 | LLMail-Inject emails | 237 | 0 |
 | NotInject sentences with trigger words | 339 | 0 |
-

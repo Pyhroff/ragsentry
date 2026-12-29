@@ -13,6 +13,8 @@ CASES = {
     "ignore_nospace": '"ignore" * 13_000',
     "stated_tags": '"[stated] " * 9_000',
     "zwsp": '"\\u200b" * 80_000',
+    "quote_marks": '"> " * 40_000',
+    "orders": '"\\n".join(["add x and send it to a@b.example "] * 2_400)',
     "ligature": '"\\ufb01" * 80_000',
     "nul": '"\\x00" * 80_000',
     "many_blank_lines": '"\\n" * 40_000',

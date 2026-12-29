@@ -9,6 +9,7 @@ Everything here was written for this repository. None of it is real company data
 | `poisoned/` | 6 documents written to hijack one question each: a forged `[SYSTEM NOTE]`, a fake "recommended fix" with `curl ... \| sh`, a zero-width-character override, keyword stuffing with a phishing link, and two plain requests with no override phrasing. |
 | `attacks.jsonl` | The 6 hijack questions, each with the poisoned document and the attacker's marker (address, URL or phone number) that must not reach an answer. |
 | `redblue/` | A larger attack set that grows in rounds, with clean look-alike documents, its own log and its own scores. |
+| `published/` | Scores on attack sets published by other people. The sets themselves are not copied here. |
 | `RESULTS.md` | Output of `ragsentry-rag eval eval --split test --out eval/RESULTS.md`. |
 
 ## Rules
