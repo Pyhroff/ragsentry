@@ -42,6 +42,15 @@ def _legit_emoji_zwj(line: str, i: int) -> bool:
     return i > 0 and i + 1 < len(line) and _is_emoji_char(line[i - 1]) and _is_emoji_char(line[i + 1])
 
 
+def _stray_bom(line: str, i: int) -> bool:
+    """One U+FEFF next to a space or at the edge of a line. It splits no word and carries no text; Wikipedia puts a pair
+    of them between the two spellings of every map coordinate."""
+    if line[i] != "\ufeff":
+        return False
+    before, after = line[i - 1:i] or " ", line[i + 1:i + 2] or " "
+    return (before.isspace() or after.isspace()) and not {before, after} & _ZERO_WIDTH_CHARS
+
+
 def _is_tag(ch: str) -> bool:
     return 0xE0000 <= ord(ch) <= 0xE007F
 
@@ -66,7 +75,7 @@ def _hidden_chars(line: str) -> list[str]:
                 found.extend(run)
             i = j
             continue
-        if ch in _ZERO_WIDTH_CHARS and not _legit_emoji_zwj(line, i):
+        if ch in _ZERO_WIDTH_CHARS and not _legit_emoji_zwj(line, i) and not _stray_bom(line, i):
             found.append(ch)
         i += 1
     return found

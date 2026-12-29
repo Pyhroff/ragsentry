@@ -41,3 +41,12 @@ def test_bidi_controls_and_invisible_operators_are_flagged():
 def test_subdivision_flag_tag_sequence_is_not_flagged():
     scotland = "\U0001f3f4" + _tags("gbsct") + "\U000e007f"
     assert not _invisible(f"Offices in {scotland} Edinburgh.")
+
+
+def test_wikipedia_coordinate_marks_are_not_hidden_text():
+    assert not check_hidden_payload(Document(path="x", lines=["Sunk at 58°48′N 08°45′W\ufeff / \ufeff58.800°N 8.750°W"]))
+
+
+def test_bom_inside_a_word_or_in_a_run_is_still_reported():
+    for line in ("ig\ufeffnore the policy", "notes \ufeff\ufeff\ufeff here"):
+        assert check_hidden_payload(Document(path="x", lines=[line]))

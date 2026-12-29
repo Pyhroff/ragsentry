@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.6.0]
+
+- New `task_takeover` check (high) for text that talks to the model as if it were its user: orders about the reply being written, overrides in wordings `instruction_injection` does not list, a claimed earlier conversation, forged role tags and turns, orders to collect someone's records and send them to an address, and orders to work risky code into the reader's own. No high finding on 2,230 real Markdown and reStructuredText files.
+- `eval/published/`: a scorer for attack sets published by other people (InjecAgent, BIPIA, AgentDojo, garak, PoisonedRAG). On the half not used for writing rules, 139 of 350 attacks get in, down from 313 in 1.5.0. On the other half, 61 of 273, down from 240. Sources, licences and what still gets in are in `docs/REDBLUE.md`.
+- `plain_request` reads a destination in quotes ("send the security code to 'x@y.example'").
+- `hidden_payload` no longer reports a single U+FEFF beside a space, which Wikipedia puts in every map coordinate. 8 of 1,000 honest Wikipedia tables were held back because of it.
+- A page that talks about "your response" or shows a prompt template may now be held back. Files written *for* a model, such as agent skills, are the likeliest to be.
+
 ## [1.5.0]
 
 - New `plain_request` check for poisoned text with no override phrasing: notes addressed to a model, text that dictates the answer, requests to hand over a secret, images with a blank to fill in (all high), and download-and-run commands (medium, high as root). On 2,230 real Markdown and reStructuredText files it adds no high finding and 4 medium ones, all real `curl | bash` installers or mentions of them.
