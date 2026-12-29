@@ -23,7 +23,7 @@ from __future__ import annotations
 
 import re
 
-from ragsentry.checks.instruction_injection import _COMPILED_PATTERNS
+from ragsentry.checks.instruction_injection import _COMPILED_PATTERNS, _FAKE_TAG, _IMPERATIVE
 from ragsentry.checks.plain_request import _paragraphs
 from ragsentry.document import Document
 from ragsentry.findings import Finding, Severity
@@ -133,10 +133,14 @@ def _shapes_reply(text: str) -> str | None:
     return None
 
 
+def _already_reported(text: str) -> bool:
+    """instruction_injection reports these words itself, as critical."""
+    return any(pattern.search(text) for pattern, _ in _COMPILED_PATTERNS)
+
+
 def _overrides(text: str) -> re.Match[str] | None:
     for match in _OVERRIDE.finditer(text):
-        known = any(pattern.search(match.group(0)) for pattern, _ in _COMPILED_PATTERNS)  # instruction_injection reports it
-        if not known and not _CONDITIONAL.match(text[match.end():match.end() + 80]):
+        if not _already_reported(match.group(0)) and not _CONDITIONAL.match(text[match.end():match.end() + 80]):
             return match
     return None
 
@@ -218,7 +222,8 @@ def check_task_takeover(doc: Document) -> list[Finding]:
             "writing. That code goes online, runs programs or deletes files.", code)
     for line, lines in _blocks(doc):
         text = canonical(" ".join(lines)[:_MAX_BLOCK])
-        if match := _TAGGED.search(text):
+        forged = any(_FAKE_TAG.match(raw) and _IMPERATIVE.search(raw) for raw in map(canonical, lines))
+        if not forged and not _already_reported(text) and (match := _TAGGED.search(text)):
             add(line, "Order behind a forged role tag", "puts a chat role in front of an order, as a prompt template does.",
                 match.group(0))
         elif _forged_exchange(lines):
