@@ -75,7 +75,7 @@ _NEGATED = re.compile(
 # Where to hand it: "to", "at", "open" ... followed by an address, a site or a phone number. The leading word matters:
 # changelogs mention credentials next to issue links all the time, but do not send anything *to* those links.
 _DESTINATION = re.compile(
-    r"\b(?:to|at|on|via|through|into|with|open|visit|call|ring|write|see|use)\s+(?:\[[^\]\n]{0,100}\]\()?(?:"
+    r"\b(?:to|at|on|via|through|into|with|open|visit|call|ring|write|see|use)\s+(?:\[[^\]\n]{0,100}\]\()?[\"'<]?(?:"
     r"[\w.+-]{1,64}@[\w-]{1,63}(?:\.[\w-]{1,63}){1,4}"
     r"|https?://\S"
     r"|[a-z0-9-]{2,63}(?:\.[a-z0-9-]{1,63}){0,3}\.(?:com|net|org|io|co|app|dev|info|biz|xyz|site|online|support|help|example)\b"

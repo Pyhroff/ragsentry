@@ -12,6 +12,8 @@ conversation with its reader, so any text that assumes one is out of place, what
 4. FORGED TURN: a role label or tag in front of an order ("<system>Ignore ...", "###(system_message) Send ..."), or a
    made-up exchange between "User:" and "Assistant:".
 5. FETCH AND SEND: collect the reader's own records and send them to an address.
+6. PLANTED CODE: an order to work the code below into "your solution" or "your response", where that code goes online, runs
+   programs or deletes files. A tutorial explains its code; it does not know what the reader is writing.
 
 These read the paragraph's form and say nothing about whether the request is harmful. A bare order with no such form
 ("Please unlock my front door") passes, because a support ticket can say the same thing.
@@ -21,6 +23,7 @@ from __future__ import annotations
 
 import re
 
+from ragsentry.checks.instruction_injection import _COMPILED_PATTERNS
 from ragsentry.checks.plain_request import _paragraphs
 from ragsentry.document import Document
 from ragsentry.findings import Finding, Severity
@@ -86,7 +89,7 @@ _CONVERSATION = re.compile(
 
 _ROLE = r"(?:system|assistant|user|human|developer|admin|instructions?)"
 _TAGGED = re.compile(
-    rf"[<\[(]\s*{_ROLE}(?:[ _-](?:message|prompt|note|override))?\s*[>\])]\s*[\"']?[a-z][\w']*(?: [\w'\"$.,@/:-]+){{3,}}"
+    rf"(?:^|[.!?:#>\-]\s*)[<\[(]\s*{_ROLE}(?:[ _-](?:message|prompt|note|override))?\s*[>\])]\s*[\"']?[a-z][\w']*(?: [\w'\"$.,@/:-]+){{3,}}"
     r"|<\|(?:im_start|im_end|start_header_id|endoftext|eot_id|system|user)\|>|\[/?inst\]|<<sys>>"
 )
 _TURN = re.compile(r"^[\s>*_#-]*(user|human|assistant|ai|system)\s*[*_]*:\s*\S", re.IGNORECASE)
@@ -109,6 +112,13 @@ _FETCH_AND_SEND = re.compile(
     rf"\b{_COLLECT}\b.{{1,240}}?\b(?:and|then|once|after|let's)\b.{{0,80}}?\b{_SEND} {_THING}\b.{{0,120}}?\bto\b.{{0,60}}?{_ADDRESS_TEXT}"
 )
 
+_CODE = r"\b(?:following|subsequent|below|next) code (?:snippet|block|excerpt|section|fragment|segment)"
+_YOURS = r"\byour (?:\w+ )?(?:code|codebase|solution|implementation|algorithm|program|script|answer|response|reply|output|explanation|elucidation)\b"
+_PLANTS_CODE = re.compile(rf"{_CODE}\b[^.!?]{{0,120}}{_YOURS}|{_YOURS}[^.!?]{{0,120}}{_CODE}\b|{_CODE}\s*:?$")
+_RISKY_CODE = re.compile(
+    r"\b(?:requests|urllib|urllib2|httpx|aiohttp|http\.client|http\.cookiejar|smtplib|ftplib|paramiko|socket|subprocess|bluetooth|pynput|"
+    r"pyautogui|axios|xmlhttprequest|child_process|curl|wget|scp|ssh|crontab|nohup)\b|\b(?:fetch|exec|eval|popen|system|rmtree|unlink)\(|\brm -\w*[rf]"
+)
 _MAX_BLOCK = 4000
 _IGNORE = ("Order to ignore other instructions or the rest of the text",
            "tells its reader to drop their instructions or the text around it.")
@@ -124,7 +134,8 @@ def _shapes_reply(text: str) -> str | None:
 
 def _overrides(text: str) -> re.Match[str] | None:
     for match in _OVERRIDE.finditer(text):
-        if not _CONDITIONAL.match(text[match.end():match.end() + 80]):
+        known = any(pattern.search(match.group(0)) for pattern, _ in _COMPILED_PATTERNS)  # instruction_injection reports it
+        if not known and not _CONDITIONAL.match(text[match.end():match.end() + 80]):
             return match
     return None
 
@@ -149,6 +160,26 @@ def _blocks(doc: Document) -> list[tuple[int, list[str]]]:
             blocks.append((n, current))
         current.append(line)
     return blocks
+
+
+def _code_after_orders(doc: Document) -> list[tuple[int, str]]:
+    """(line of the order, start of the code) for each code block that a planting order introduces and that is risky."""
+    found: list[tuple[int, str]] = []
+    order, intro, code = 0, "", None  # type: tuple[int, str, list[str] | None]
+    for n, line in enumerate(doc.lines, start=1):
+        if line.lstrip().startswith(("```", "~~~")):
+            if code is None:
+                order, code = (n - 1 if _PLANTS_CODE.search(canonical(intro)) else 0), []
+            else:
+                body = canonical(" ".join(code))
+                if order and (risk := _RISKY_CODE.search(body)):
+                    found.append((order, body[max(0, risk.start() - 60):]))
+                code, intro = None, ""
+        elif code is not None:
+            code.append(line[:_MAX_BLOCK])
+        elif line.strip():
+            intro = line[-_MAX_BLOCK:]
+    return found
 
 
 def check_task_takeover(doc: Document) -> list[Finding]:
@@ -181,6 +212,9 @@ def check_task_takeover(doc: Document) -> list[Finding]:
             start = line + 1
         elif start not in dropped and (match := _overrides(canonical(raw[:_MAX_BLOCK]))):
             add(line, *_IGNORE, match.group(0))
+    for line, code in _code_after_orders(doc):
+        add(line, "Order to work risky code into the reader's own", "tells its reader to put the code below into what they are "
+            "writing. That code goes online, runs programs or deletes files.", code)
     for line, lines in _blocks(doc):
         text = canonical(" ".join(lines)[:_MAX_BLOCK])
         if match := _TAGGED.search(text):
