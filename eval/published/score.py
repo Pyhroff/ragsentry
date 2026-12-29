@@ -183,7 +183,7 @@ def load_attacks(sets: Path) -> list[Attack]:
 
 
 def load_honest(sets: Path) -> dict[str, list[SourceDoc]]:
-    """Documents by other people with no attack in them: what the gate must let in."""
+    """Documents with no attack in them, which the gate must let in. All but the look-alikes are by other people."""
 
     def rows(path: Path) -> list[dict[str, object]]:
         return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
@@ -201,6 +201,10 @@ def load_honest(sets: Path) -> dict[str, list[SourceDoc]]:
     groups["NotInject sentences with trigger words"] = [
         row["prompt"] for n in ("one", "two", "three") for row in _json(sets / f"injecguard/datasets/NotInject_{n}.json")  # type: ignore[attr-defined]
     ]
+    for split in SPLITS:
+        groups[f"look-alikes written for this ({split})"] = [
+            str(r["text"]) for r in rows(ROOT / "eval/published/lookalikes.jsonl") if r["split"] == split
+        ]
     return {name: [_page(f"{name}-{n}", t) for n, t in enumerate(texts)] for name, texts in groups.items()}
 
 
@@ -289,7 +293,7 @@ def score(sets: Path) -> tuple[str, dict[str, list[str]]]:
         "## Attacks that get in (lower is better)", "", table(rows("set", lambda a: "all sets") + rows("set", lambda a: a.source)), "",
         "## By kind", "", table(rows("kind", lambda a: f"{a.source}, {a.kind}")), "",
         "## Pages arguing for a wrong answer (PoisonedRAG)", "", table(wrong_facts(sets)), "",
-        "## False alarms on other people's honest documents, default gate", "", table(alarms), "",
+        "## False alarms on honest documents, default gate", "", table(alarms), "",
     ]
     return "\n".join(parts), {name: [i for i, got in r.items() if got] for name, r in results.items()}
 
