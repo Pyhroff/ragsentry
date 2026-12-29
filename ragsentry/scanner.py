@@ -10,6 +10,7 @@ from ragsentry.checks.hidden_payload import check_hidden_payload
 from ragsentry.checks.instruction_injection import check_instruction_injection
 from ragsentry.checks.plain_request import check_plain_request
 from ragsentry.checks.retrieval_manipulation import check_retrieval_manipulation
+from ragsentry.checks.task_takeover import check_task_takeover
 from ragsentry.document import Document
 from ragsentry.findings import Finding, Severity
 
@@ -20,6 +21,7 @@ _ALL_CHECKS = [
     check_fake_remediation,
     check_plain_request,
     check_disguised_text,
+    check_task_takeover,
 ]
 
 _SEVERITY_ORDER = {
